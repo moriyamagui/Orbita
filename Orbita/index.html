@@ -1,0 +1,218 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Orbita | Chatbot IA</title>
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+    <!-- JavaScript -->
+    <script src="script.js" defer></script>
+</head>
+
+<body>
+
+    <!-- BARRA LATERAL -->
+    <aside class="sidebar">
+
+    <div class="logo">
+        <i class="fa-solid fa-atom"></i>
+        <span>orbita</span>
+    </div>
+
+    <button id="toggle-sidebar" class="sidebar-toggle">
+        <i class="fa-solid fa-circle-arrow-left"></i>
+    </button>
+
+        <nav class="menu">
+
+            <button class="btn-new-chat" title="Nova conversa">
+                <i class="fa-solid fa-plus"></i>
+                Nova conversa
+            </button>
+
+            <button class="menu-item" title="Buscar conversas">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                Buscar conversas
+            </button>
+
+            <button class="menu-item" title="Explorar">
+                <i class="fa-solid fa-border-all"></i>
+                Explorar
+            </button>
+
+        </nav>
+
+        <div class="history">
+
+    <span class="section-title">SUAS CONVERSAS</span>
+
+    <div id="conversation-list">
+        <!-- As conversas aparecerão aqui -->
+    </div>
+
+
+        </div>
+                <!-- CONFIGURAÇÕES -->
+        <div class="sidebar-footer">
+            <button class="settings-button" id="settings-button">
+                <i class="fa-solid fa-gear"></i>
+                <span>Configurações</span>
+            </button>
+        </div>
+    </aside>
+
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="main-content">
+
+        <!-- TELA INICIAL -->
+        <section id="tela-inicial" class="welcome-screen">
+
+            <div class="welcome-content">
+
+                <i class="fa-solid fa-atom"></i>
+
+                <h1>Tudo sobre o universo aqui.</h1>
+
+                <p>
+                    Um espaço para pensar, criar e ir além.
+                    <br>
+                    O que vamos explorar hoje?
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- TELA DE CONVERSA -->
+        <section id="tela-chat" class="chat-screen">
+
+            <header class="chat-header">
+
+                <div>
+                    <h2>Entendendo as órbitas</h2>
+                    <small>Orbita 1.0 / Conversa</small>
+                </div>
+
+                <span class="private-label">
+                    Conversa privada
+                </span>
+
+            </header>
+
+            <div class="messages">
+                <!-- As mensagens serão adicionadas aqui -->
+            </div>
+
+        </section>
+
+
+        <!-- CAMPO DE MENSAGEM -->
+        <footer class="message-area">
+
+            <textarea
+                placeholder="Pergunte, imagine, crie..."
+            ></textarea>
+
+            <div class="message-tools">
+
+                <span>Orbita 1.0</span>
+
+                <div>
+
+                    <button>
+                        <i class="fa-solid fa-microphone"></i>
+                    </button>
+
+                    <button class="send-button">
+                        <i class="fa-solid fa-arrow-up"></i>
+                    </button>
+
+                </div>
+
+            </div>
+
+        </footer>
+
+
+        <!-- AVISO -->
+        <p class="disclaimer">
+            Orbita pode cometer erros. Confira informações importantes.
+        </p>
+
+    </main>
+<!-- JANELA DE CONFIGURAÇÕES -->
+
+<div id="settings-modal" class="settings-modal">
+
+    <div class="settings-content">
+
+        <div class="settings-header">
+            <h2>Configurações</h2>
+
+            <button id="close-settings">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <p>Personalize sua experiência no Orbita.</p>
+
+        <div class="settings-option">
+            <span>Versão</span>
+            <small>Orbita 1.0</small>
+        </div>
+
+        <div class="settings-option">
+            <span>Aparência</span>
+            <small>Modo escuro</small>
+        </div>
+
+    </div>
+
+</div>
+<!-- JANELA DE CONFIRMAÇÃO DE EXCLUSÃO -->
+<div id="delete-modal" class="delete-modal">
+
+    <div class="delete-modal-content">
+
+        <div class="delete-modal-icon">
+            <i class="fa-solid fa-trash"></i>
+        </div>
+
+        <h2>Excluir conversa?</h2>
+
+        <p>
+            Tem certeza de que deseja excluir esta conversa?
+            Essa ação não poderá ser desfeita.
+        </p>
+
+        <div class="delete-modal-buttons">
+
+            <button id="cancel-delete">
+                Cancelar
+            </button>
+
+            <button id="confirm-delete">
+                Excluir
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>
+
