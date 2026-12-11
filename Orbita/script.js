@@ -1,12 +1,13 @@
 
-// =============================================
-// ORBITA - JAVASCRIPT
-// =============================================
+/* =============================================
+   ORBITA 1.1 - JAVASCRIPT
+   Chat local com histórico, voz e layout responsivo
+============================================= */
 
 
-// =============================================
-// 1. ELEMENTOS DO HTML
-// =============================================
+/* =============================================
+   1. ELEMENTOS DO HTML
+============================================= */
 
 const telaInicial = document.getElementById("tela-inicial");
 const telaChat = document.getElementById("tela-chat");
@@ -15,131 +16,547 @@ const botaoNovaConversa = document.querySelector(".btn-new-chat");
 const campoMensagem = document.querySelector(".message-area textarea");
 const botaoEnviar = document.querySelector(".send-button");
 const areaMensagens = document.querySelector(".messages");
+const tituloChat = document.getElementById("chat-title");
 
 const listaConversas = document.getElementById("conversation-list");
 
-const botaoSidebar = document.getElementById("toggle-sidebar");
 const sidebar = document.querySelector(".sidebar");
+const botaoRecolherSidebar = document.getElementById("toggle-sidebar");
 
-const botaoConfiguracoes = document.querySelector(".settings-button");
-const janelaConfiguracoes = document.getElementById("settings-modal");
+const botaoMenuMobile = document.getElementById("mobile-menu-button");
+const overlaySidebar = document.getElementById("sidebar-overlay");
+
+const botaoConfiguracoes = document.getElementById("settings-button");
+const modalConfiguracoes = document.getElementById("settings-modal");
 const botaoFecharConfiguracoes = document.getElementById("close-settings");
 
-// Janela de exclusão
-const janelaExcluir = document.getElementById("delete-modal");
-const botaoCancelarExcluir = document.getElementById("cancel-delete");
-const botaoConfirmarExcluir = document.getElementById("confirm-delete");
+const botaoBuscar = document.getElementById("search-button");
+const areaBusca = document.getElementById("search-area");
+const campoBusca = document.getElementById("search-input");
+
+const botaoExplorar = document.getElementById("explore-button");
+const modalExplorar = document.getElementById("explore-modal");
+const botaoFecharExplorar = document.getElementById("close-explore");
+
+const botoesExplorar = document.querySelectorAll(".explore-prompt");
+
+const botaoMicrofone = document.getElementById("microphone-button");
+
+const modalExcluir = document.getElementById("delete-modal");
+const botaoCancelarExclusao = document.getElementById("cancel-delete");
+const botaoConfirmarExclusao = document.getElementById("confirm-delete");
 
 
-// =============================================
-// 2. VARIÁVEIS DAS CONVERSAS
-// =============================================
+/* =============================================
+   2. VARIÁVEIS DO SISTEMA
+============================================= */
 
-let conversaAtual = null;
+const CHAVE_STORAGE = "orbita_conversas";
+
 let conversas = [];
-let contadorConversas = 0;
+let conversaAtual = null;
+let contadorConversas = 1;
 let conversaParaExcluir = null;
 
 
-// =============================================
-// 3. SALVAR CONVERSAS
-// =============================================
+/* =============================================
+   3. SALVAR E CARREGAR CONVERSAS
+============================================= */
 
 function salvarConversas() {
 
     try {
-
         localStorage.setItem(
-            "orbita_conversas",
+            CHAVE_STORAGE,
             JSON.stringify(conversas)
         );
-
     } catch (erro) {
-
         console.error("Erro ao salvar conversas:", erro);
-
     }
 
 }
 
-
-// =============================================
-// 4. CARREGAR CONVERSAS
-// =============================================
 
 function carregarConversas() {
 
-    const dadosSalvos = localStorage.getItem("orbita_conversas");
+    try {
 
-    if (dadosSalvos) {
+        const dadosSalvos = localStorage.getItem(CHAVE_STORAGE);
 
-        try {
-
-            conversas = JSON.parse(dadosSalvos);
-
-            if (!Array.isArray(conversas)) {
-                conversas = [];
-            }
-
-        } catch (erro) {
-
-            console.error("Erro ao recuperar conversas:", erro);
+        if (!dadosSalvos) {
             conversas = [];
-
+            return;
         }
 
-    }
+        const dados = JSON.parse(dadosSalvos);
 
-    contadorConversas = conversas.length > 0
-        ? Math.max(...conversas.map(conversa => Number(conversa.id))) + 1
-        : 0;
+        if (!Array.isArray(dados)) {
+            conversas = [];
+            return;
+        }
 
-    if (listaConversas) {
+        conversas = dados
+            .filter(conversa =>
+                conversa &&
+                conversa.id !== undefined &&
+                Array.isArray(conversa.mensagens)
+            )
+            .map(conversa => ({
 
-        listaConversas.innerHTML = "";
+                id: conversa.id,
 
-        conversas.forEach(function(conversa) {
+                titulo: conversa.titulo || "Nova conversa",
 
-            criarItemHistorico(conversa);
+                mensagens: conversa.mensagens
+                    .filter(mensagem =>
+                        mensagem &&
+                        typeof mensagem.texto === "string" &&
+                        (
+                            mensagem.tipo === "user-message" ||
+                            mensagem.tipo === "bot-message"
+                        )
+                    )
 
-        });
+            }));
+
+        const maioresIds = conversas
+            .map(conversa => Number(conversa.id))
+            .filter(id => Number.isFinite(id));
+
+        contadorConversas = maioresIds.length
+            ? Math.max(...maioresIds) + 1
+            : 1;
+
+    } catch (erro) {
+
+        console.error("Erro ao carregar conversas:", erro);
+        conversas = [];
 
     }
 
 }
 
 
-// =============================================
-// 5. EXCLUIR CONVERSAS
-// =============================================
+/* =============================================
+   4. CONTROLE DAS TELAS
+============================================= */
 
-// Abrir janela de confirmação
+function mostrarTelaInicial() {
+
+    telaInicial.style.display = "flex";
+    telaChat.classList.remove("active");
+
+    conversaAtual = null;
+
+    campoMensagem.value = "";
+    ajustarAlturaCampo();
+
+    renderizarHistorico();
+
+    fecharMenuMobile();
+
+}
+
+
+function mostrarTelaChat() {
+
+    telaInicial.style.display = "none";
+    telaChat.classList.add("active");
+
+    fecharMenuMobile();
+
+}
+
+
+/* =============================================
+   5. CRIAR MENSAGENS
+============================================= */
+
+function criarMensagem(texto, tipo) {
+
+    const mensagem = document.createElement("div");
+
+    mensagem.className = tipo;
+    mensagem.textContent = texto;
+
+    areaMensagens.appendChild(mensagem);
+
+    rolarParaUltimaMensagem();
+
+    return mensagem;
+
+}
+
+
+function rolarParaUltimaMensagem() {
+
+    areaMensagens.scrollTop = areaMensagens.scrollHeight;
+
+}
+
+
+/* =============================================
+   6. INDICADOR DE PENSAMENTO
+============================================= */
+
+function criarIndicadorPensamento() {
+
+    const indicador = document.createElement("div");
+
+    indicador.className = "thinking";
+    indicador.setAttribute("role", "status");
+    indicador.setAttribute("aria-label", "Orbita está pensando");
+
+    indicador.innerHTML = `
+        <div class="thinking-icon">
+            <i class="fa-solid fa-atom"></i>
+        </div>
+
+        <div class="thinking-copy">
+
+            <div class="thinking-title">
+                Orbita está pensando
+            </div>
+
+            <div class="thinking-subtitle">
+                Preparando uma resposta...
+            </div>
+
+            <div class="thinking-dots">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+
+        </div>
+    `;
+
+    areaMensagens.appendChild(indicador);
+
+    rolarParaUltimaMensagem();
+
+    return indicador;
+
+}
+
+
+/* =============================================
+   7. HISTÓRICO DE CONVERSAS
+============================================= */
+
+function criarItemHistorico(conversa) {
+
+    const item = document.createElement("div");
+
+    item.className = "history-item";
+    item.dataset.id = conversa.id;
+
+    if (conversaAtual === conversa.id) {
+        item.classList.add("active");
+    }
+
+    const texto = document.createElement("span");
+
+    texto.textContent = conversa.titulo;
+
+    const botaoExcluir = document.createElement("button");
+
+    botaoExcluir.className = "delete-conversation";
+    botaoExcluir.type = "button";
+    botaoExcluir.title = "Excluir conversa";
+    botaoExcluir.setAttribute("aria-label", "Excluir conversa");
+
+    botaoExcluir.innerHTML = `
+        <i class="fa-solid fa-trash"></i>
+    `;
+
+    item.appendChild(texto);
+    item.appendChild(botaoExcluir);
+
+    item.addEventListener("click", function(event) {
+
+        if (event.target.closest(".delete-conversation")) {
+            return;
+        }
+
+        abrirConversa(conversa.id);
+
+    });
+
+    botaoExcluir.addEventListener("click", function(event) {
+
+        event.stopPropagation();
+
+        excluirConversa(conversa.id);
+
+    });
+
+    return item;
+
+}
+
+
+function renderizarHistorico() {
+
+    listaConversas.innerHTML = "";
+
+    const pesquisa = campoBusca
+        ? campoBusca.value.toLowerCase().trim()
+        : "";
+
+    const conversasFiltradas = conversas.filter(conversa =>
+        conversa.titulo.toLowerCase().includes(pesquisa)
+    );
+
+    conversasFiltradas.forEach(conversa => {
+
+        const item = criarItemHistorico(conversa);
+
+        listaConversas.appendChild(item);
+
+    });
+
+}
+
+
+/* =============================================
+   8. CRIAR NOVA CONVERSA
+============================================= */
+
+function novaConversa() {
+
+    const nova = {
+
+        id: contadorConversas++,
+
+        titulo: "Nova conversa",
+
+        mensagens: []
+
+    };
+
+    conversas.unshift(nova);
+
+    conversaAtual = nova.id;
+
+    salvarConversas();
+
+    areaMensagens.innerHTML = "";
+
+    tituloChat.textContent = nova.titulo;
+
+    mostrarTelaChat();
+
+    renderizarHistorico();
+
+    campoMensagem.focus();
+
+}
+
+
+/* =============================================
+   9. ABRIR CONVERSA
+============================================= */
+
+function abrirConversa(id) {
+
+    const conversa = conversas.find(item => item.id === id);
+
+    if (!conversa) {
+        return;
+    }
+
+    conversaAtual = id;
+
+    tituloChat.textContent = conversa.titulo;
+
+    areaMensagens.innerHTML = "";
+
+    conversa.mensagens.forEach(mensagem => {
+
+        criarMensagem(mensagem.texto, mensagem.tipo);
+
+    });
+
+    mostrarTelaChat();
+
+    renderizarHistorico();
+
+    rolarParaUltimaMensagem();
+
+}
+
+
+/* =============================================
+   10. GERAR RESPOSTAS DO ORBITA
+============================================= */
+
+function gerarResposta(texto) {
+
+    const pergunta = texto.toLowerCase();
+
+    if (
+        pergunta.includes("universo") ||
+        pergunta.includes("planeta") ||
+        pergunta.includes("espaço") ||
+        pergunta.includes("astronomia")
+    ) {
+
+        return "O universo é formado por galáxias, estrelas, planetas, matéria e energia. Ele está em constante expansão e guarda muitos mistérios que a ciência continua investigando. 🌌";
+
+    }
+
+    if (
+        pergunta.includes("tecnologia") ||
+        pergunta.includes("computador") ||
+        pergunta.includes("inteligência artificial")
+    ) {
+
+        return "A tecnologia transforma a maneira como vivemos, trabalhamos e aprendemos. A inteligência artificial, por exemplo, permite que sistemas analisem informações e auxiliem em diversas tarefas. 💻";
+
+    }
+
+    if (
+        pergunta.includes("estudo") ||
+        pergunta.includes("aprender") ||
+        pergunta.includes("estudar")
+    ) {
+
+        return "Uma boa maneira de aprender é dividir o conteúdo em pequenas etapas, praticar com exemplos e revisar o que foi estudado. Posso ajudar você a organizar seus estudos! 📚";
+
+    }
+
+    if (
+        pergunta.includes("olá") ||
+        pergunta.includes("ola") ||
+        pergunta.includes("oi") ||
+        pergunta.includes("bom dia") ||
+        pergunta.includes("boa tarde") ||
+        pergunta.includes("boa noite")
+    ) {
+
+        return "Olá! Que bom ter você por aqui! Sou o Orbita, seu assistente virtual. Sobre o que vamos conversar hoje? 🚀";
+
+    }
+
+    return "Interessante! Estou aqui para ajudar você a explorar essa ideia. Podemos analisar o assunto, organizar as informações e descobrir novas possibilidades juntos. 🚀";
+
+}
+
+
+/* =============================================
+   11. ENVIAR MENSAGEM
+============================================= */
+
+function enviarMensagem() {
+
+    const texto = campoMensagem.value.trim();
+
+    if (!texto) {
+        return;
+    }
+
+    if (conversaAtual === null) {
+        novaConversa();
+    }
+
+    const conversa = conversas.find(item =>
+        item.id === conversaAtual
+    );
+
+    if (!conversa) {
+        return;
+    }
+
+    const idDaConversa = conversa.id;
+
+    conversa.mensagens.push({
+
+        texto: texto,
+
+        tipo: "user-message"
+
+    });
+
+    if (conversa.mensagens.length === 1) {
+
+        conversa.titulo = texto.length > 35
+            ? texto.substring(0, 35) + "..."
+            : texto;
+
+        tituloChat.textContent = conversa.titulo;
+
+    }
+
+    criarMensagem(texto, "user-message");
+
+    campoMensagem.value = "";
+    ajustarAlturaCampo();
+
+    salvarConversas();
+
+    renderizarHistorico();
+
+    const indicador = criarIndicadorPensamento();
+
+    const resposta = gerarResposta(texto);
+
+    setTimeout(function() {
+
+        indicador.remove();
+
+        const conversaDestino = conversas.find(item =>
+            item.id === idDaConversa
+        );
+
+        if (!conversaDestino) {
+            return;
+        }
+
+        conversaDestino.mensagens.push({
+
+            texto: resposta,
+
+            tipo: "bot-message"
+
+        });
+
+        if (conversaAtual === idDaConversa) {
+
+            criarMensagem(resposta, "bot-message");
+
+        }
+
+        salvarConversas();
+
+    }, 1800);
+
+}
+
+
+/* =============================================
+   12. EXCLUIR CONVERSA
+============================================= */
 
 function excluirConversa(id) {
 
     conversaParaExcluir = id;
 
-    if (janelaExcluir) {
-        janelaExcluir.style.display = "flex";
+    if (modalExcluir) {
+        modalExcluir.style.display = "flex";
     }
 
 }
 
 
-// Fechar janela de confirmação
-
 function fecharModalExclusao() {
 
-    if (janelaExcluir) {
-        janelaExcluir.style.display = "none";
-    }
+    modalExcluir.style.display = "none";
 
     conversaParaExcluir = null;
 
 }
 
-
-// Confirmar e executar exclusão
 
 function confirmarExclusao() {
 
@@ -149,376 +566,338 @@ function confirmarExclusao() {
 
     const id = conversaParaExcluir;
 
-    // Remover conversa da lista
-    conversas = conversas.filter(function(conversa) {
-
-        return conversa.id !== id;
-
-    });
-
-    // Salvar alterações
-    salvarConversas();
-
-    // Remover conversa da barra lateral
-    if (listaConversas) {
-
-        const item = listaConversas.querySelector(
-            `.history-item[data-id="${id}"]`
-        );
-
-        if (item) {
-            item.remove();
-        }
-
-    }
-
-    // Verificar se a conversa excluída estava aberta
-    if (conversaAtual && conversaAtual.id === id) {
-
-        conversaAtual = null;
-
-        if (areaMensagens) {
-            areaMensagens.innerHTML = "";
-        }
-
-        if (telaChat) {
-            telaChat.style.display = "none";
-        }
-
-        if (telaInicial) {
-            telaInicial.style.display = "flex";
-        }
-
-    }
-
-    // Fechar janela
-    fecharModalExclusao();
-
-}
-
-
-// =============================================
-// 6. CRIAR ITEM NO HISTÓRICO
-// =============================================
-
-function criarItemHistorico(conversa) {
-
-    if (!listaConversas) {
-        return;
-    }
-
-    const item = document.createElement("div");
-
-    item.classList.add("history-item");
-    item.dataset.id = conversa.id;
-
-    // Ícone da conversa
-    const icone = document.createElement("i");
-    icone.className = "fa-regular fa-message";
-
-    // Título
-    const titulo = document.createElement("span");
-    titulo.textContent = conversa.titulo;
-
-    // Botão de excluir
-    const botaoExcluir = document.createElement("button");
-
-    botaoExcluir.type = "button";
-    botaoExcluir.classList.add("delete-conversation");
-    botaoExcluir.title = "Excluir conversa";
-
-    botaoExcluir.innerHTML = '<i class="fa-solid fa-trash"></i>';
-
-    // Evento de exclusão
-    botaoExcluir.addEventListener("click", function(event) {
-
-        event.stopPropagation();
-
-        excluirConversa(conversa.id);
-
-    });
-
-    // Adicionar elementos ao item
-    item.appendChild(icone);
-    item.appendChild(titulo);
-    item.appendChild(botaoExcluir);
-
-    listaConversas.appendChild(item);
-
-    // Abrir conversa ao clicar no item
-    item.addEventListener("click", function() {
-
-        abrirConversa(conversa);
-
-    });
-
-}
-
-
-// =============================================
-// 7. CRIAR NOVA CONVERSA NO HISTÓRICO
-// =============================================
-
-function adicionarAoHistorico(texto) {
-
-    const id = contadorConversas++;
-
-    const novaConversaDados = {
-
-        id: id,
-
-        titulo: texto.length > 25
-            ? texto.substring(0, 25) + "..."
-            : texto,
-
-        mensagens: []
-
-    };
-
-    conversas.push(novaConversaDados);
-
-    conversaAtual = novaConversaDados;
-
-    salvarConversas();
-
-    criarItemHistorico(novaConversaDados);
-
-}
-
-
-// =============================================
-// 8. ABRIR CONVERSA ANTIGA
-// =============================================
-
-function abrirConversa(conversa) {
-
-    conversaAtual = conversa;
-
-    // Remover destaque das outras conversas
-    document.querySelectorAll(".history-item").forEach(function(item) {
-
-        item.classList.remove("active");
-
-    });
-
-    // Destacar conversa selecionada
-    const itemSelecionado = document.querySelector(
-        `.history-item[data-id="${conversa.id}"]`
+    conversas = conversas.filter(conversa =>
+        conversa.id !== id
     );
 
-    if (itemSelecionado) {
-        itemSelecionado.classList.add("active");
-    }
-
-    if (telaInicial) {
-        telaInicial.style.display = "none";
-    }
-
-    if (telaChat) {
-        telaChat.style.display = "flex";
-    }
-
-    if (!areaMensagens) {
-        return;
-    }
-
-    // Limpar mensagens anteriores
-    areaMensagens.innerHTML = "";
-
-    // Mostrar mensagens da conversa
-    conversa.mensagens.forEach(function(mensagem) {
-
-        const elemento = document.createElement("div");
-
-        if (mensagem.tipo === "usuario") {
-
-            elemento.classList.add("user-message");
-
-        } else {
-
-            elemento.classList.add("bot-message");
-
-        }
-
-        elemento.textContent = mensagem.texto;
-
-        areaMensagens.appendChild(elemento);
-
-    });
-
-    rolarParaUltimaMensagem();
-
-}
-
-
-// =============================================
-// 9. INICIAR NOVA CONVERSA
-// =============================================
-
-function novaConversa() {
-
-    if (telaInicial) {
-        telaInicial.style.display = "none";
-    }
-
-    if (telaChat) {
-        telaChat.style.display = "flex";
-    }
-
-    if (areaMensagens) {
-        areaMensagens.innerHTML = "";
-    }
-
-    // Desmarcar conversa anterior
-    document.querySelectorAll(".history-item").forEach(function(item) {
-
-        item.classList.remove("active");
-
-    });
-
-    conversaAtual = null;
-
-    if (campoMensagem) {
-        campoMensagem.focus();
-    }
-
-}
-
-
-// =============================================
-// 10. ROLAGEM AUTOMÁTICA DO CHAT
-// =============================================
-
-function rolarParaUltimaMensagem() {
-
-    if (areaMensagens) {
-
-        requestAnimationFrame(function() {
-
-            areaMensagens.scrollTop = areaMensagens.scrollHeight;
-
-        });
-
-    }
-
-}
-
-
-// =============================================
-// 11. ENVIAR MENSAGEM
-// =============================================
-
-function enviarMensagem() {
-
-    if (!campoMensagem || !areaMensagens) {
-        return;
-    }
-
-    const texto = campoMensagem.value.trim();
-
-    if (texto === "") {
-        return;
-    }
-
-    if (telaInicial) {
-        telaInicial.style.display = "none";
-    }
-
-    if (telaChat) {
-        telaChat.style.display = "flex";
-    }
-
-    // Criar conversa se não existir uma ativa
-    if (conversaAtual === null) {
-
-        adicionarAoHistorico(texto);
-
-    }
-
-    const conversaDaMensagem = conversaAtual;
-
-    // Mensagem do usuário
-    const mensagemUsuario = document.createElement("div");
-
-    mensagemUsuario.classList.add("user-message");
-    mensagemUsuario.textContent = texto;
-
-    areaMensagens.appendChild(mensagemUsuario);
-
-    rolarParaUltimaMensagem();
-
-    // Salvar mensagem do usuário
-    conversaDaMensagem.mensagens.push({
-
-        tipo: "usuario",
-        texto: texto
-
-    });
-
     salvarConversas();
 
-    campoMensagem.value = "";
+    if (conversaAtual === id) {
 
-    // Animação de pensamento
-    const pensando = document.createElement("div");
+        areaMensagens.innerHTML = "";
 
-    pensando.classList.add("thinking");
+        mostrarTelaInicial();
 
-    pensando.innerHTML =
-        '<i class="fa-solid fa-atom"></i> Orbita está pensando...';
+    }
 
-    areaMensagens.appendChild(pensando);
+    fecharModalExclusao();
 
-    rolarParaUltimaMensagem();
-
-    // Simular resposta do Orbita
-    setTimeout(function() {
-
-        pensando.remove();
-
-        const textoResposta =
-            "Olá! Sou o Orbita. Recebi sua mensagem e estou pronto para explorar esse assunto com você!";
-
-        // Salvar resposta
-        conversaDaMensagem.mensagens.push({
-
-            tipo: "orbita",
-            texto: textoResposta
-
-        });
-
-        salvarConversas();
-
-        // Mostrar resposta se a conversa ainda estiver aberta
-        if (conversaAtual === conversaDaMensagem) {
-
-            const resposta = document.createElement("div");
-
-            resposta.classList.add("bot-message");
-            resposta.textContent = textoResposta;
-
-            areaMensagens.appendChild(resposta);
-
-            rolarParaUltimaMensagem();
-
-        }
-
-    }, 2000);
-
-    campoMensagem.focus();
+    renderizarHistorico();
 
 }
 
 
-// =============================================
-// 12. EVENTOS DE ENVIO
-// =============================================
+/* =============================================
+   13. BUSCAR CONVERSAS
+============================================= */
+
+if (botaoBuscar && areaBusca) {
+
+    botaoBuscar.addEventListener("click", function() {
+
+        areaBusca.classList.toggle("visible");
+
+        if (areaBusca.classList.contains("visible")) {
+            campoBusca.focus();
+        } else {
+            campoBusca.value = "";
+            renderizarHistorico();
+        }
+
+    });
+
+}
+
+
+if (campoBusca) {
+
+    campoBusca.addEventListener("input", function() {
+
+        renderizarHistorico();
+
+    });
+
+}
+
+
+/* =============================================
+   14. MODAL EXPLORAR
+============================================= */
+
+if (botaoExplorar) {
+
+    botaoExplorar.addEventListener("click", function() {
+
+        modalExplorar.style.display = "flex";
+
+    });
+
+}
+
+
+if (botaoFecharExplorar) {
+
+    botaoFecharExplorar.addEventListener("click", function() {
+
+        modalExplorar.style.display = "none";
+
+    });
+
+}
+
+
+if (modalExplorar) {
+
+    modalExplorar.addEventListener("click", function(event) {
+
+        if (event.target === modalExplorar) {
+            modalExplorar.style.display = "none";
+        }
+
+    });
+
+}
+
+
+botoesExplorar.forEach(botao => {
+
+    botao.addEventListener("click", function() {
+
+        const pergunta = botao.dataset.prompt;
+
+        modalExplorar.style.display = "none";
+
+        campoMensagem.value = pergunta;
+
+        enviarMensagem();
+
+    });
+
+});
+
+
+/* =============================================
+   15. MODAL CONFIGURAÇÕES
+============================================= */
+
+if (botaoConfiguracoes) {
+
+    botaoConfiguracoes.addEventListener("click", function() {
+
+        modalConfiguracoes.style.display = "flex";
+
+    });
+
+}
+
+
+if (botaoFecharConfiguracoes) {
+
+    botaoFecharConfiguracoes.addEventListener("click", function() {
+
+        modalConfiguracoes.style.display = "none";
+
+    });
+
+}
+
+
+if (modalConfiguracoes) {
+
+    modalConfiguracoes.addEventListener("click", function(event) {
+
+        if (event.target === modalConfiguracoes) {
+            modalConfiguracoes.style.display = "none";
+        }
+
+    });
+
+}
+
+
+/* =============================================
+   16. RECOLHER BARRA LATERAL DESKTOP
+============================================= */
+
+if (botaoRecolherSidebar && sidebar) {
+
+    botaoRecolherSidebar.addEventListener("click", function() {
+
+        sidebar.classList.toggle("sidebar-recolhida");
+
+    });
+
+}
+
+
+/* =============================================
+   17. MENU MOBILE
+============================================= */
+
+function abrirMenuMobile() {
+
+    if (!sidebar || !overlaySidebar) {
+        return;
+    }
+
+    sidebar.classList.add("mobile-open");
+
+    overlaySidebar.classList.add("visible");
+    overlaySidebar.setAttribute("aria-hidden", "false");
+
+    if (botaoMenuMobile) {
+
+        botaoMenuMobile.setAttribute("aria-expanded", "true");
+
+        botaoMenuMobile.innerHTML = `
+            <i class="fa-solid fa-xmark"></i>
+        `;
+
+        botaoMenuMobile.setAttribute("aria-label", "Fechar menu");
+
+    }
+
+}
+
+
+function fecharMenuMobile() {
+
+    if (sidebar) {
+        sidebar.classList.remove("mobile-open");
+    }
+
+    if (overlaySidebar) {
+
+        overlaySidebar.classList.remove("visible");
+        overlaySidebar.setAttribute("aria-hidden", "true");
+
+    }
+
+    if (botaoMenuMobile) {
+
+        botaoMenuMobile.setAttribute("aria-expanded", "false");
+
+        botaoMenuMobile.innerHTML = `
+            <i class="fa-solid fa-bars"></i>
+        `;
+
+        botaoMenuMobile.setAttribute("aria-label", "Abrir menu");
+
+    }
+
+}
+
+
+if (botaoMenuMobile) {
+
+    botaoMenuMobile.addEventListener("click", function() {
+
+        if (sidebar.classList.contains("mobile-open")) {
+            fecharMenuMobile();
+        } else {
+            abrirMenuMobile();
+        }
+
+    });
+
+}
+
+
+if (overlaySidebar) {
+
+    overlaySidebar.addEventListener("click", function() {
+
+        fecharMenuMobile();
+
+    });
+
+}
+
+
+window.addEventListener("resize", function() {
+
+    if (window.innerWidth > 700) {
+        fecharMenuMobile();
+    }
+
+});
+
+
+/* =============================================
+   18. MICROFONE E RECONHECIMENTO DE VOZ
+============================================= */
+
+if (botaoMicrofone) {
+
+    botaoMicrofone.addEventListener("click", function() {
+
+        const Reconhecimento =
+            window.SpeechRecognition ||
+            window.webkitSpeechRecognition;
+
+        if (!Reconhecimento) {
+
+            alert("Seu navegador não oferece suporte ao reconhecimento de voz.");
+
+            return;
+
+        }
+
+        const reconhecimento = new Reconhecimento();
+
+        reconhecimento.lang = "pt-BR";
+        reconhecimento.continuous = false;
+        reconhecimento.interimResults = false;
+
+        reconhecimento.onstart = function() {
+
+            botaoMicrofone.style.color = "#6485ff";
+
+        };
+
+        reconhecimento.onresult = function(event) {
+
+            const fala = event.results[0][0].transcript;
+
+            campoMensagem.value = campoMensagem.value
+                ? campoMensagem.value + " " + fala
+                : fala;
+
+            ajustarAlturaCampo();
+
+            campoMensagem.focus();
+
+        };
+
+        reconhecimento.onerror = function(event) {
+
+            console.error("Erro no reconhecimento de voz:", event.error);
+
+        };
+
+        reconhecimento.onend = function() {
+
+            botaoMicrofone.style.color = "";
+
+        };
+
+        reconhecimento.start();
+
+    });
+
+}
+
+
+/* =============================================
+   19. EVENTOS DE ENVIO
+============================================= */
 
 if (botaoEnviar) {
 
     botaoEnviar.addEventListener("click", enviarMensagem);
 
 }
+
 
 if (campoMensagem) {
 
@@ -534,12 +913,24 @@ if (campoMensagem) {
 
     });
 
+    campoMensagem.addEventListener("input", ajustarAlturaCampo);
+
 }
 
 
-// =============================================
-// 13. BOTÃO NOVA CONVERSA
-// =============================================
+function ajustarAlturaCampo() {
+
+    if (!campoMensagem) {
+        return;
+    }
+
+    campoMensagem.style.height = "auto";
+
+    campoMensagem.style.height =
+        Math.min(campoMensagem.scrollHeight, 140) + "px";
+
+}
+
 
 if (botaoNovaConversa) {
 
@@ -548,95 +939,13 @@ if (botaoNovaConversa) {
 }
 
 
-// =============================================
-// 14. RECOLHER E EXPANDIR A BARRA LATERAL
-// =============================================
+/* =============================================
+   20. EVENTOS DO MODAL DE EXCLUSÃO
+============================================= */
 
-if (botaoSidebar && sidebar) {
+if (botaoCancelarExclusao) {
 
-    botaoSidebar.addEventListener("click", function() {
-
-        sidebar.classList.toggle("sidebar-recolhida");
-
-        const icone = botaoSidebar.querySelector("i");
-
-        if (!icone) {
-            return;
-        }
-
-        if (sidebar.classList.contains("sidebar-recolhida")) {
-
-            icone.classList.remove("fa-circle-arrow-left");
-            icone.classList.add("fa-circle-arrow-right");
-
-        } else {
-
-            icone.classList.remove("fa-circle-arrow-right");
-            icone.classList.add("fa-circle-arrow-left");
-
-        }
-
-    });
-
-}
-
-
-// =============================================
-// 15. JANELA DE CONFIGURAÇÕES
-// =============================================
-
-// Abrir configurações
-
-if (botaoConfiguracoes && janelaConfiguracoes) {
-
-    botaoConfiguracoes.addEventListener("click", function() {
-
-        janelaConfiguracoes.style.display = "flex";
-
-    });
-
-}
-
-
-// Fechar pelo botão X
-
-if (botaoFecharConfiguracoes && janelaConfiguracoes) {
-
-    botaoFecharConfiguracoes.addEventListener("click", function() {
-
-        janelaConfiguracoes.style.display = "none";
-
-    });
-
-}
-
-
-// Fechar clicando fora da janela
-
-if (janelaConfiguracoes) {
-
-    janelaConfiguracoes.addEventListener("click", function(event) {
-
-        if (event.target === janelaConfiguracoes) {
-
-            janelaConfiguracoes.style.display = "none";
-
-        }
-
-    });
-
-}
-
-
-// =============================================
-// 16. EVENTOS DA JANELA DE EXCLUSÃO
-// =============================================
-
-// Botão Cancelar
-
-if (botaoCancelarExcluir) {
-
-    botaoCancelarExcluir.addEventListener("click", function() {
+    botaoCancelarExclusao.addEventListener("click", function() {
 
         fecharModalExclusao();
 
@@ -645,29 +954,19 @@ if (botaoCancelarExcluir) {
 }
 
 
-// Botão Excluir
+if (botaoConfirmarExclusao) {
 
-if (botaoConfirmarExcluir) {
-
-    botaoConfirmarExcluir.addEventListener("click", function() {
-
-        confirmarExclusao();
-
-    });
+    botaoConfirmarExclusao.addEventListener("click", confirmarExclusao);
 
 }
 
 
-// Fechar clicando fora da janela
+if (modalExcluir) {
 
-if (janelaExcluir) {
+    modalExcluir.addEventListener("click", function(event) {
 
-    janelaExcluir.addEventListener("click", function(event) {
-
-        if (event.target === janelaExcluir) {
-
+        if (event.target === modalExcluir) {
             fecharModalExclusao();
-
         }
 
     });
@@ -675,8 +974,40 @@ if (janelaExcluir) {
 }
 
 
-// =============================================
-// 17. RECUPERAR HISTÓRICO AO ABRIR O ORBITA
-// =============================================
+/* =============================================
+   21. TECLA ESC PARA FECHAR JANELAS
+============================================= */
+
+document.addEventListener("keydown", function(event) {
+
+    if (event.key === "Escape") {
+
+        if (modalConfiguracoes) {
+            modalConfiguracoes.style.display = "none";
+        }
+
+        if (modalExplorar) {
+            modalExplorar.style.display = "none";
+        }
+
+        if (modalExcluir) {
+            fecharModalExclusao();
+        }
+
+        fecharMenuMobile();
+
+    }
+
+});
+
+
+/* =============================================
+   22. INICIALIZAÇÃO DO ORBITA
+============================================= */
 
 carregarConversas();
+
+renderizarHistorico();
+
+mostrarTelaInicial();
+

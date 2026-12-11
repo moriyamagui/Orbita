@@ -21,73 +21,153 @@
 
 <body>
 
-    <!-- BARRA LATERAL -->
+    <!-- =====================================
+         BARRA LATERAL
+    ====================================== -->
+
     <aside class="sidebar">
 
-    <div class="logo">
-        <i class="fa-solid fa-atom"></i>
-        <span>orbita</span>
-    </div>
+        <div class="logo">
+            <i class="fa-solid fa-atom"></i>
+            <span>orbita</span>
+        </div>
 
-    <button id="toggle-sidebar" class="sidebar-toggle">
-        <i class="fa-solid fa-circle-arrow-left"></i>
-    </button>
+        <button
+            id="toggle-sidebar"
+            class="sidebar-toggle"
+            type="button"
+            aria-label="Recolher barra lateral">
+
+            <i class="fa-solid fa-circle-arrow-left"></i>
+
+        </button>
 
         <nav class="menu">
 
-            <button class="btn-new-chat" title="Nova conversa">
+            <button class="btn-new-chat" type="button">
                 <i class="fa-solid fa-plus"></i>
-                Nova conversa
+                <span>Nova conversa</span>
             </button>
 
-            <button class="menu-item" title="Buscar conversas">
+            <button class="menu-item" id="search-button" type="button">
                 <i class="fa-solid fa-magnifying-glass"></i>
-                Buscar conversas
+                <span>Buscar conversas</span>
             </button>
 
-            <button class="menu-item" title="Explorar">
-                <i class="fa-solid fa-border-all"></i>
-                Explorar
+            <button class="menu-item" id="explore-button" type="button">
+                <i class="fa-solid fa-compass"></i>
+                <span>Explorar</span>
             </button>
 
         </nav>
 
-        <div class="history">
+        <!-- HISTÓRICO -->
 
-    <span class="section-title">SUAS CONVERSAS</span>
+        <section class="history">
 
-    <div id="conversation-list">
-        <!-- As conversas aparecerão aqui -->
-    </div>
+            <div class="section-title">
+                SUAS CONVERSAS
+            </div>
 
+            <div id="search-area" class="search-area">
 
-        </div>
-                <!-- CONFIGURAÇÕES -->
+                <input
+                    type="text"
+                    id="search-input"
+                    placeholder="Buscar no histórico..."
+                    aria-label="Buscar conversas">
+
+            </div>
+
+            <div id="conversation-list"></div>
+
+        </section>
+
+        <!-- RODAPÉ DA BARRA LATERAL -->
+
         <div class="sidebar-footer">
-            <button class="settings-button" id="settings-button">
+
+            <button
+                class="settings-button"
+                id="settings-button"
+                type="button">
+
                 <i class="fa-solid fa-gear"></i>
                 <span>Configurações</span>
+
             </button>
+
         </div>
+
     </aside>
 
 
-    <!-- CONTEÚDO PRINCIPAL -->
+    <!-- =====================================
+         SOBREPOSIÇÃO DO MENU MOBILE
+    ====================================== -->
+
+    <div
+        id="sidebar-overlay"
+        class="sidebar-overlay"
+        aria-hidden="true">
+    </div>
+
+
+    <!-- =====================================
+         CONTEÚDO PRINCIPAL
+    ====================================== -->
+
     <main class="main-content">
 
-        <!-- TELA INICIAL -->
-        <section id="tela-inicial" class="welcome-screen">
+        <!-- BOTÃO DO MENU MOBILE -->
 
-            <div class="welcome-content">
+        <button
+            id="mobile-menu-button"
+            class="mobile-menu-button"
+            type="button"
+            aria-label="Abrir menu"
+            aria-expanded="false">
 
-                <i class="fa-solid fa-atom"></i>
+            <i class="fa-solid fa-bars"></i>
 
-                <h1>Tudo sobre o universo aqui.</h1>
+        </button>
+
+
+        <!-- =================================
+             TELA INICIAL
+        ================================== -->
+
+        <!-- =================================
+     TELA INICIAL
+================================== -->
+
+<div class="welcome-content">
+
+    <!-- AVATAR OFICIAL DO ORBITA -->
+    <div class="welcome-avatar">
+
+        <img
+            src="./Assets/avatar-orbita.jpeg"
+            alt="Avatar robô oficial do Orbita">
+
+    </div>
+
+    <h1>
+        Tudo sobre o universo aqui.
+    </h1>
+
+    <p>
+        Explore ideias, descubra possibilidades e transforme suas perguntas em conhecimento.
+    </p>
+
+</div>
+                <h1>
+                    Tudo sobre o universo aqui.
+                </h1>
 
                 <p>
-                    Um espaço para pensar, criar e ir além.
-                    <br>
-                    O que vamos explorar hoje?
+                    Explore ideias, descubra possibilidades e transforme
+                    suas perguntas em conhecimento.
                 </p>
 
             </div>
@@ -95,51 +175,77 @@
         </section>
 
 
-        <!-- TELA DE CONVERSA -->
+        <!-- =================================
+             TELA DE CHAT
+        ================================== -->
+
         <section id="tela-chat" class="chat-screen">
 
             <header class="chat-header">
 
                 <div>
-                    <h2>Entendendo as órbitas</h2>
-                    <small>Orbita 1.0 / Conversa</small>
+
+                    <h2 id="chat-title">
+                        Entendendo as órbitas
+                    </h2>
+
+                    <small>
+                        Orbita 1.0 / Conversa
+                    </small>
+
                 </div>
 
-                <span class="private-label">
+                <div class="private-label">
+
+                    <i class="fa-solid fa-lock"></i>
                     Conversa privada
-                </span>
+
+                </div>
 
             </header>
 
-            <div class="messages">
-                <!-- As mensagens serão adicionadas aqui -->
-            </div>
+            <div class="messages" aria-live="polite"></div>
 
         </section>
 
 
-        <!-- CAMPO DE MENSAGEM -->
+        <!-- =================================
+             CAMPO DE MENSAGEM
+        ================================== -->
+
         <footer class="message-area">
 
             <textarea
                 placeholder="Pergunte, imagine, crie..."
-            ></textarea>
+                aria-label="Digite sua mensagem"
+                rows="2"></textarea>
 
             <div class="message-tools">
 
-                <span>Orbita 1.0</span>
-
                 <div>
 
-                    <button>
-                        <i class="fa-solid fa-microphone"></i>
-                    </button>
+                    <span>Orbita 1.0</span>
 
-                    <button class="send-button">
-                        <i class="fa-solid fa-arrow-up"></i>
+                    <button
+                        id="microphone-button"
+                        type="button"
+                        aria-label="Usar microfone"
+                        title="Ditado por voz">
+
+                        <i class="fa-solid fa-microphone"></i>
+
                     </button>
 
                 </div>
+
+                <button
+                    class="send-button"
+                    type="button"
+                    aria-label="Enviar mensagem">
+
+                    <i class="fa-solid fa-arrow-up"></i>
+
+                </button>
 
             </div>
 
@@ -147,72 +253,173 @@
 
 
         <!-- AVISO -->
-        <p class="disclaimer">
-            Orbita pode cometer erros. Confira informações importantes.
-        </p>
+
+        <div class="disclaimer">
+            O Orbita pode cometer erros. Confira informações importantes.
+        </div>
 
     </main>
-<!-- JANELA DE CONFIGURAÇÕES -->
 
-<div id="settings-modal" class="settings-modal">
 
-    <div class="settings-content">
+    <!-- =====================================
+         MODAL DE CONFIGURAÇÕES
+    ====================================== -->
 
-        <div class="settings-header">
-            <h2>Configurações</h2>
+    <div id="settings-modal" class="settings-modal">
 
-            <button id="close-settings">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-        </div>
+        <div class="settings-content">
 
-        <p>Personalize sua experiência no Orbita.</p>
+            <div class="settings-header">
 
-        <div class="settings-option">
-            <span>Versão</span>
-            <small>Orbita 1.0</small>
-        </div>
+                <h2>Configurações</h2>
 
-        <div class="settings-option">
-            <span>Aparência</span>
-            <small>Modo escuro</small>
-        </div>
+                <button
+                    id="close-settings"
+                    type="button"
+                    aria-label="Fechar configurações">
 
-    </div>
+                    <i class="fa-solid fa-xmark"></i>
 
-</div>
-<!-- JANELA DE CONFIRMAÇÃO DE EXCLUSÃO -->
-<div id="delete-modal" class="delete-modal">
+                </button>
 
-    <div class="delete-modal-content">
+            </div>
 
-        <div class="delete-modal-icon">
-            <i class="fa-solid fa-trash"></i>
-        </div>
+            <p>
+                Personalize sua experiência no Orbita.
+            </p>
 
-        <h2>Excluir conversa?</h2>
+            <div class="settings-option">
+                <span>Aplicativo</span>
+                <small>Orbita 1.0</small>
+            </div>
 
-        <p>
-            Tem certeza de que deseja excluir esta conversa?
-            Essa ação não poderá ser desfeita.
-        </p>
+            <div class="settings-option">
+                <span>Interface</span>
+                <small>Modo escuro</small>
+            </div>
 
-        <div class="delete-modal-buttons">
-
-            <button id="cancel-delete">
-                Cancelar
-            </button>
-
-            <button id="confirm-delete">
-                Excluir
-            </button>
+            <div class="settings-option">
+                <span>Respostas</span>
+                <small>Simulação local</small>
+            </div>
 
         </div>
 
     </div>
 
-</div>
+
+    <!-- =====================================
+         MODAL EXPLORAR
+    ====================================== -->
+
+    <div id="explore-modal" class="settings-modal">
+
+        <div class="settings-content">
+
+            <div class="settings-header">
+
+                <h2>Explore o Orbita</h2>
+
+                <button
+                    id="close-explore"
+                    type="button"
+                    aria-label="Fechar explorar">
+
+                    <i class="fa-solid fa-xmark"></i>
+
+                </button>
+
+            </div>
+
+            <p>
+                Escolha um assunto para começar uma conversa.
+            </p>
+
+            <div class="explore-options">
+
+                <button
+                    class="explore-prompt"
+                    type="button"
+                    data-prompt="Explique como funciona o universo.">
+
+                    <i class="fa-solid fa-earth-americas"></i>
+                    Universo e astronomia
+
+                </button>
+
+                <button
+                    class="explore-prompt"
+                    type="button"
+                    data-prompt="Ajude-me a desenvolver uma ideia criativa.">
+
+                    <i class="fa-solid fa-lightbulb"></i>
+                    Criatividade e ideias
+
+                </button>
+
+                <button
+                    class="explore-prompt"
+                    type="button"
+                    data-prompt="Ensine-me algo novo sobre tecnologia.">
+
+                    <i class="fa-solid fa-microchip"></i>
+                    Tecnologia e inovação
+
+                </button>
+
+                <button
+                    class="explore-prompt"
+                    type="button"
+                    data-prompt="Ajude-me a organizar meus estudos.">
+
+                    <i class="fa-solid fa-book-open"></i>
+                    Estudos e aprendizado
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================
+         MODAL DE EXCLUSÃO
+    ====================================== -->
+
+    <div id="delete-modal" class="delete-modal">
+
+        <div class="delete-modal-content">
+
+            <div class="delete-modal-icon">
+
+                <i class="fa-solid fa-trash"></i>
+
+            </div>
+
+            <h2>Excluir conversa?</h2>
+
+            <p>
+                Essa conversa será removida permanentemente do histórico.
+                Essa ação não poderá ser desfeita.
+            </p>
+
+            <div class="delete-modal-buttons">
+
+                <button id="cancel-delete" type="button">
+                    Cancelar
+                </button>
+
+                <button id="confirm-delete" type="button">
+                    Excluir
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
 
 </body>
 </html>
-
