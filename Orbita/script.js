@@ -1,7 +1,8 @@
 
 /* =============================================
    ORBITA 1.1 - JAVASCRIPT
-   Chat local com histórico, voz e layout responsivo
+   Chat com Microsoft Foundry, histórico,
+   voz e layout responsivo
 ============================================= */
 
 
@@ -48,6 +49,17 @@ const botaoConfirmarExclusao = document.getElementById("confirm-delete");
 
 
 /* =============================================
+   ELEMENTOS DA CONEXÃO COM IA
+============================================= */
+
+const campoApiKey = document.getElementById("ai-api-key");
+const botaoMostrarApiKey = document.getElementById("toggle-api-key");
+const botaoConectarIA = document.getElementById("connect-ai");
+const botaoDesconectarIA = document.getElementById("disconnect-ai");
+const statusConexaoIA = document.getElementById("ai-connection-status");
+
+
+/* =============================================
    2. VARIÁVEIS DO SISTEMA
 ============================================= */
 
@@ -57,6 +69,22 @@ let conversas = [];
 let conversaAtual = null;
 let contadorConversas = 1;
 let conversaParaExcluir = null;
+
+
+/* =============================================
+   CONFIGURAÇÕES DO MICROSOFT FOUNDRY
+============================================= */
+
+const ORBITA_ENDPOINT =
+    "https://orbita.services.ai.azure.com/openai/v1";
+
+const ORBITA_DEPLOYMENT = "gpt-4.1-mini";
+
+// A chave permanece somente na memória durante a execução.
+let chaveApiTemporaria = null;
+
+// Impede o envio simultâneo de várias mensagens.
+let enviandoMensagem = false;
 
 
 /* =============================================
@@ -389,6 +417,7 @@ function abrirConversa(id) {
 
 /* =============================================
    10. GERAR RESPOSTAS DO ORBITA
+   FUNÇÃO ORIGINAL PRESERVADA
 ============================================= */
 
 function gerarResposta(texto) {
@@ -445,15 +474,309 @@ function gerarResposta(texto) {
 
 
 /* =============================================
-   11. ENVIAR MENSAGEM
+   10.1. COMUNICAÇÃO COM MICROSOFT FOUNDRY
 ============================================= */
 
-function enviarMensagem() {
+async function consultarOrbita(texto, historico = []) {
+
+    if (!chaveApiTemporaria) {
+        throw new Error(
+            "Conecte o Orbita ao Microsoft Foundry nas configurações."
+        );
+    }
+
+    // Converte o histórico do Orbita para o formato da API.
+    const mensagens = historico.map(mensagem => ({
+
+        role: mensagem.tipo === "user-message"
+            ? "user"
+            : "assistant",
+
+        content: mensagem.texto
+
+    }));
+
+    // Acrescenta a mensagem atual.
+    mensagens.push({
+
+        role: "user",
+
+        content: texto
+
+    });
+
+    const resposta = await fetch(
+        `${ORBITA_ENDPOINT}/responses`,
+        {
+
+            method: "POST",
+
+            headers: {
+
+                "Content-Type": "application/json",
+
+                "Authorization": `Bearer ${chaveApiTemporaria}`
+
+            },
+
+            body: JSON.stringify({
+
+                model: ORBITA_DEPLOYMENT,
+
+                input: mensagens
+
+            })
+
+        }
+    );
+
+    const dados = await resposta.json();
+
+    if (!resposta.ok) {
+
+        const mensagemErro =
+            dados.error?.message ||
+            `Erro HTTP ${resposta.status}`;
+
+        throw new Error(mensagemErro);
+
+    }
+
+    // Extrai o texto produzido pela IA.
+    const textoResposta = (dados.output || [])
+
+        .filter(item => item.type === "message")
+
+        .flatMap(item => item.content || [])
+
+        .filter(item => item.type === "output_text")
+
+        .map(item => item.text)
+
+        .join("\n");
+
+    if (!textoResposta) {
+
+        throw new Error(
+            "A API respondeu, mas não retornou texto."
+        );
+
+    }
+
+    return textoResposta;
+
+}
+
+
+/* =============================================
+   10.2. ATUALIZAR STATUS DA CONEXÃO
+============================================= */
+
+function atualizarStatusIA(status, mensagem) {
+
+    if (!statusConexaoIA) {
+        return;
+    }
+
+    statusConexaoIA.className = "ai-connection-status";
+
+    if (status) {
+        statusConexaoIA.classList.add(status);
+    }
+
+    statusConexaoIA.innerHTML = `
+        <i class="fa-solid fa-circle"></i>
+        ${mensagem}
+    `;
+
+}
+
+
+/* =============================================
+   10.3. CONECTAR AO MICROSOFT FOUNDRY
+============================================= */
+
+async function conectarOrbita() {
+
+    const chave = campoApiKey?.value.trim();
+
+    if (!chave) {
+
+        alert("Insira sua chave de API antes de conectar.");
+
+        return;
+
+    }
+
+    if (botaoConectarIA) {
+        botaoConectarIA.disabled = true;
+    }
+
+    atualizarStatusIA(
+        "connecting",
+        "Testando conexão..."
+    );
+
+    try {
+
+        // A chave é armazenada somente na memória.
+        chaveApiTemporaria = chave;
+
+        // Teste real da comunicação com o modelo.
+        await consultarOrbita(
+            "Responda somente: Conexão realizada com sucesso."
+        );
+
+        atualizarStatusIA(
+            "connected",
+            "Conectado ao GPT-4.1 mini"
+        );
+
+        // Limpa o campo visual depois da conexão.
+        if (campoApiKey) {
+            campoApiKey.value = "";
+        }
+
+    } catch (erro) {
+
+        // Se a conexão falhar, descarta a chave.
+        chaveApiTemporaria = null;
+
+        atualizarStatusIA(
+            "",
+            "Falha na conexão"
+        );
+
+        console.error(
+            "Erro ao conectar com o Foundry:",
+            erro
+        );
+
+        alert(
+            "Não foi possível conectar ao Microsoft Foundry.\n\n" +
+            erro.message +
+            "\n\nVerifique a chave, a implantação e o acesso ao endpoint."
+        );
+
+    } finally {
+
+        if (botaoConectarIA) {
+            botaoConectarIA.disabled = false;
+        }
+
+    }
+
+}
+
+
+/* =============================================
+   10.4. DESCONECTAR DO MICROSOFT FOUNDRY
+============================================= */
+
+function desconectarOrbita() {
+
+    chaveApiTemporaria = null;
+
+    if (campoApiKey) {
+        campoApiKey.value = "";
+    }
+
+    atualizarStatusIA(
+        "",
+        "Desconectado"
+    );
+
+}
+
+
+/* =============================================
+   10.5. MOSTRAR OU OCULTAR CHAVE DE API
+============================================= */
+
+if (botaoMostrarApiKey && campoApiKey) {
+
+    botaoMostrarApiKey.addEventListener("click", function() {
+
+        const estaOculta = campoApiKey.type === "password";
+
+        campoApiKey.type = estaOculta
+            ? "text"
+            : "password";
+
+        botaoMostrarApiKey.innerHTML = estaOculta
+            ? '<i class="fa-solid fa-eye-slash"></i>'
+            : '<i class="fa-solid fa-eye"></i>';
+
+        botaoMostrarApiKey.setAttribute(
+            "aria-label",
+            estaOculta
+                ? "Ocultar chave de API"
+                : "Mostrar chave de API"
+        );
+
+    });
+
+}
+
+
+/* =============================================
+   10.6. EVENTOS DOS BOTÕES DE CONEXÃO
+============================================= */
+
+if (botaoConectarIA) {
+
+    botaoConectarIA.addEventListener(
+        "click",
+        conectarOrbita
+    );
+
+}
+
+
+if (botaoDesconectarIA) {
+
+    botaoDesconectarIA.addEventListener(
+        "click",
+        desconectarOrbita
+    );
+
+}
+
+
+// Descarta a referência da chave ao sair da página.
+window.addEventListener("pagehide", function() {
+
+    chaveApiTemporaria = null;
+
+});
+
+
+/* =============================================
+   11. ENVIAR MENSAGEM COM IA REAL
+============================================= */
+
+async function enviarMensagem() {
+
+    // Evita mensagens duplicadas durante uma resposta.
+    if (enviandoMensagem) {
+        return;
+    }
 
     const texto = campoMensagem.value.trim();
 
     if (!texto) {
         return;
+    }
+
+    // Verifica se o usuário conectou a IA.
+    if (!chaveApiTemporaria) {
+
+        alert(
+            "Primeiro conecte o Orbita ao GPT-4.1 mini nas configurações."
+        );
+
+        return;
+
     }
 
     if (conversaAtual === null) {
@@ -468,7 +791,12 @@ function enviarMensagem() {
         return;
     }
 
+    enviandoMensagem = true;
+
     const idDaConversa = conversa.id;
+
+    // Guarda as mensagens anteriores antes de adicionar a atual.
+    const historicoAnterior = [...conversa.mensagens];
 
     conversa.mensagens.push({
 
@@ -497,18 +825,26 @@ function enviarMensagem() {
 
     renderizarHistorico();
 
+    // Exibe a animação enquanto a IA processa a mensagem.
     const indicador = criarIndicadorPensamento();
 
-    const resposta = gerarResposta(texto);
+    if (botaoEnviar) {
+        botaoEnviar.disabled = true;
+    }
 
-    setTimeout(function() {
+    try {
 
-        indicador.remove();
+        // Solicita uma resposta real ao GPT-4.1 mini.
+        const resposta = await consultarOrbita(
+            texto,
+            historicoAnterior
+        );
 
         const conversaDestino = conversas.find(item =>
             item.id === idDaConversa
         );
 
+        // Não adiciona resposta caso a conversa tenha sido excluída.
         if (!conversaDestino) {
             return;
         }
@@ -521,15 +857,68 @@ function enviarMensagem() {
 
         });
 
+        // Mostra a resposta somente se essa conversa estiver aberta.
         if (conversaAtual === idDaConversa) {
 
-            criarMensagem(resposta, "bot-message");
+            criarMensagem(
+                resposta,
+                "bot-message"
+            );
 
         }
 
         salvarConversas();
 
-    }, 1800);
+    } catch (erro) {
+
+        console.error(
+            "Erro ao gerar resposta:",
+            erro
+        );
+
+        const mensagemErro =
+            "Não consegui obter uma resposta do servidor. " +
+            "Verifique sua conexão e tente novamente.";
+
+        const conversaDestino = conversas.find(item =>
+            item.id === idDaConversa
+        );
+
+        if (conversaDestino) {
+
+            conversaDestino.mensagens.push({
+
+                texto: mensagemErro,
+
+                tipo: "bot-message"
+
+            });
+
+            if (conversaAtual === idDaConversa) {
+
+                criarMensagem(
+                    mensagemErro,
+                    "bot-message"
+                );
+
+            }
+
+            salvarConversas();
+
+        }
+
+    } finally {
+
+        // Remove o indicador mesmo se ocorrer um erro.
+        indicador.remove();
+
+        enviandoMensagem = false;
+
+        if (botaoEnviar) {
+            botaoEnviar.disabled = false;
+        }
+
+    }
 
 }
 
@@ -1010,4 +1399,3 @@ carregarConversas();
 renderizarHistorico();
 
 mostrarTelaInicial();
-

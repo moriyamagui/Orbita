@@ -281,21 +281,25 @@ button {
 
 .welcome-screen {
     flex: 1;
+    width: 100%;
+    min-height: 0;
     display: flex;
-    align-items: center;
     justify-content: center;
-    padding: 35px;
+    align-items: center;
     text-align: center;
+    padding: 30px;
     overflow-y: auto;
 }
 
 .welcome-content {
     width: 100%;
-    max-width: 650px;
+    max-width: 700px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    animation: aparecer 0.7s ease;
+    justify-content: center;
+    text-align: center;
+    margin: auto;
 }
 
 /* AVATAR DO ORBITA */
@@ -918,5 +922,727 @@ button {
 
     .delete-modal-buttons {
         flex-direction: column-reverse;
+    }
+}
+
+/* =============================================
+   ORBITA 1.1 - CONEXÃO COM INTELIGÊNCIA ARTIFICIAL
+   MICROSOFT FOUNDRY - GPT-4.1 MINI
+============================================= */
+
+/* MODAL DE CONFIGURAÇÕES */
+
+#settings-modal .settings-content {
+    width: min(520px, 100%);
+    max-height: 85vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--primary) var(--surface);
+}
+
+/* SEÇÃO DE CONEXÃO COM IA */
+
+.ai-settings {
+    display: block;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+}
+
+.settings-option-info {
+    margin-bottom: 20px;
+}
+
+.settings-option-info h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+    margin-bottom: 8px;
+    color: var(--text);
+}
+
+.settings-option-info h3 i {
+    color: var(--primary);
+    font-size: 19px;
+}
+
+.settings-option-info small {
+    display: block;
+    color: var(--muted);
+    line-height: 1.6;
+    font-size: 12px;
+}
+
+/* CAMPOS DA CONEXÃO */
+
+.ai-connection-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ai-connection-fields label {
+    color: var(--text);
+    font-size: 12px;
+    font-weight: bold;
+    margin-top: 5px;
+}
+
+.ai-connection-fields > input,
+.api-key-container input {
+    width: 100%;
+    min-width: 0;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--background);
+    color: var(--text);
+    outline: none;
+    font-size: 12px;
+    transition: border 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ai-connection-fields > input:focus,
+.api-key-container input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(100, 133, 255, 0.12);
+}
+
+.ai-connection-fields > input[readonly] {
+    color: var(--muted);
+    cursor: default;
+}
+
+/* CAMPO DA CHAVE DE API */
+
+.api-key-container {
+    display: flex;
+    align-items: center;
+    position: relative;
+    width: 100%;
+}
+
+.api-key-container input {
+    padding-right: 45px;
+}
+
+.api-key-container button {
+    position: absolute;
+    right: 5px;
+    width: 35px;
+    height: 35px;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    color: var(--muted);
+    border-radius: 7px;
+    transition: 0.2s ease;
+}
+
+.api-key-container button:hover {
+    color: var(--primary);
+    background: var(--surface-hover);
+}
+
+/* BOTÃO CONECTAR */
+
+.ai-connect-button {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 13px;
+    margin-top: 12px;
+    border-radius: 9px;
+    background: var(--primary);
+    color: white;
+    font-size: 13px;
+    font-weight: bold;
+    transition: 0.2s ease;
+}
+
+.ai-connect-button:hover {
+    background: var(--primary-dark);
+    transform: translateY(-1px);
+}
+
+.ai-connect-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* INDICADOR DE STATUS */
+
+.ai-connection-status {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 12px;
+    border-radius: 8px;
+    background: var(--background);
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.ai-connection-status i {
+    font-size: 9px;
+    color: var(--danger);
+}
+
+.ai-connection-status.connected {
+    color: #55d69e;
+}
+
+.ai-connection-status.connected i {
+    color: #55d69e;
+}
+
+.ai-connection-status.connecting {
+    color: #f0c66b;
+}
+
+.ai-connection-status.connecting i {
+    color: #f0c66b;
+}
+
+/* BOTÃO DESCONECTAR */
+
+.ai-disconnect-button {
+    width: 100%;
+    padding: 11px;
+    border-radius: 8px;
+    background: rgba(255, 91, 110, 0.10);
+    border: 1px solid rgba(255, 91, 110, 0.25);
+    color: var(--danger);
+    font-size: 12px;
+    transition: 0.2s ease;
+}
+
+.ai-disconnect-button:hover {
+    background: rgba(255, 91, 110, 0.18);
+}
+
+/* INFORMAÇÕES DE SEGURANÇA */
+
+.ai-security-info,
+.ai-security-warning {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 11px;
+    line-height: 1.6;
+    margin-top: 5px;
+}
+
+.ai-security-info {
+    color: var(--muted);
+}
+
+.ai-security-info i {
+    color: #55d69e;
+    margin-top: 2px;
+}
+
+.ai-security-warning {
+    color: #f0c66b;
+}
+
+.ai-security-warning i {
+    margin-top: 2px;
+}
+
+/* RESPONSIVIDADE DAS CONFIGURAÇÕES */
+
+@media (max-width: 500px) {
+
+    #settings-modal {
+        padding: 12px;
+    }
+
+    #settings-modal .settings-content {
+        max-height: 90vh;
+        padding: 20px;
+    }
+
+    .settings-option-info h3 {
+        font-size: 15px;
+    }
+
+    .ai-connection-fields > input,
+    .api-key-container input {
+        font-size: 11px;
+    }
+}
+
+/* =============================================
+   ORBITA 1.1 - APRIMORAMENTO VISUAL ESPACIAL
+   ESTRELAS, PLANETAS E DISTRIBUIÇÃO DA INTERFACE
+   BLOCO ADICIONAL - PRESERVAR O CSS ORIGINAL
+============================================= */
+
+
+/* =============================================
+   1. CAMADA DE FUNDO ESPACIAL
+============================================= */
+
+.main-content {
+    isolation: isolate;
+}
+
+/* Campo de estrelas */
+
+.main-content::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+
+    background-image:
+        radial-gradient(circle, rgba(255,255,255,0.85) 1px, transparent 1.8px),
+        radial-gradient(circle, rgba(100,133,255,0.9) 1.3px, transparent 2px),
+        radial-gradient(circle, rgba(255,255,255,0.55) 1px, transparent 1.8px),
+        radial-gradient(circle, rgba(100,133,255,0.55) 1px, transparent 2px),
+        radial-gradient(circle, rgba(255,255,255,0.4) 1px, transparent 1.8px);
+
+    background-size:
+        190px 180px,
+        260px 230px,
+        310px 290px,
+        390px 350px,
+        470px 430px;
+
+    background-position:
+        20px 30px,
+        80px 100px,
+        150px 60px,
+        30px 190px,
+        220px 160px;
+
+    opacity: 0.42;
+    animation: estrelasBrilhando 6s ease-in-out infinite alternate;
+}
+
+
+/* =============================================
+   2. PLANETA DECORATIVO E ÓRBITA
+============================================= */
+
+.main-content::after {
+    content: "";
+    position: absolute;
+
+    width: 115px;
+    height: 115px;
+
+    top: 13%;
+    right: 12%;
+
+    border-radius: 50%;
+    border: 1px solid rgba(100, 133, 255, 0.55);
+
+    background:
+        radial-gradient(
+            circle at 32% 28%,
+            rgba(160, 190, 255, 0.9) 0%,
+            rgba(100, 133, 255, 0.65) 12%,
+            rgba(48, 73, 150, 0.8) 38%,
+            rgba(15, 22, 48, 0.95) 75%,
+            rgba(8, 10, 20, 1) 100%
+        );
+
+    box-shadow:
+        0 0 18px rgba(100, 133, 255, 0.2),
+        0 0 45px rgba(100, 133, 255, 0.12),
+        0 0 0 13px rgba(100, 133, 255, 0.035),
+        0 0 0 14px rgba(100, 133, 255, 0.13);
+
+    opacity: 0.65;
+    pointer-events: none;
+    z-index: 0;
+
+    animation: planetaFlutuando 8s ease-in-out infinite;
+}
+
+
+/* =============================================
+   3. POSICIONAMENTO DOS ELEMENTOS
+============================================= */
+
+/* Mantém o conteúdo acima das decorações */
+
+.welcome-screen,
+.chat-screen {
+    position: relative;
+    z-index: 1;
+}
+
+/* Melhor distribuição da tela inicial */
+
+.welcome-content {
+    max-width: 760px;
+    transform: translateY(-15px);
+}
+
+/* Avatar com destaque visual adicional */
+
+.welcome-avatar {
+    box-shadow:
+        0 0 20px rgba(100, 133, 255, 0.3),
+        0 0 45px rgba(100, 133, 255, 0.18),
+        0 0 80px rgba(100, 133, 255, 0.08);
+}
+
+/* Título com melhor destaque */
+
+.welcome-content h1 {
+    letter-spacing: -0.7px;
+    text-shadow: 0 0 25px rgba(100, 133, 255, 0.12);
+}
+
+/* Descrição mais confortável */
+
+.welcome-content p {
+    max-width: 540px;
+    line-height: 1.8;
+}
+
+
+/* =============================================
+   4. CAMPO DE MENSAGEM MAIS ELEGANTE
+============================================= */
+
+.message-area {
+    border-color: rgba(100, 133, 255, 0.22);
+
+    box-shadow:
+        0 8px 35px rgba(0, 0, 0, 0.3),
+        0 0 22px rgba(100, 133, 255, 0.055);
+
+    transition:
+        border-color 0.3s ease,
+        box-shadow 0.3s ease;
+}
+
+.message-area:focus-within {
+    border-color: rgba(100, 133, 255, 0.65);
+
+    box-shadow:
+        0 8px 35px rgba(0, 0, 0, 0.35),
+        0 0 25px rgba(100, 133, 255, 0.13);
+}
+
+
+/* =============================================
+   5. MELHOR APRESENTAÇÃO DO CHAT
+============================================= */
+
+.chat-header {
+    background: rgba(14, 15, 17, 0.55);
+    backdrop-filter: blur(12px);
+}
+
+.user-message,
+.bot-message {
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+}
+
+.bot-message {
+    border-color: rgba(100, 133, 255, 0.13);
+}
+
+
+/* =============================================
+   6. ANIMAÇÕES ESPACIAIS
+============================================= */
+
+@keyframes estrelasBrilhando {
+    0% {
+        opacity: 0.25;
+    }
+
+    50% {
+        opacity: 0.48;
+    }
+
+    100% {
+        opacity: 0.32;
+    }
+}
+
+@keyframes planetaFlutuando {
+    0%, 100% {
+        transform: translateY(0) rotate(-8deg);
+    }
+
+    50% {
+        transform: translateY(-13px) rotate(8deg);
+    }
+}
+
+
+/* =============================================
+   7. AJUSTES PARA TELAS MENORES
+============================================= */
+
+@media (max-width: 900px) {
+
+    .main-content::after {
+        width: 85px;
+        height: 85px;
+        top: 12%;
+        right: 7%;
+        opacity: 0.42;
+    }
+
+    .main-content::before {
+        opacity: 0.32;
+    }
+}
+
+@media (max-width: 700px) {
+
+    .main-content::after {
+        width: 65px;
+        height: 65px;
+        top: 10%;
+        right: 8%;
+        opacity: 0.3;
+    }
+
+    .welcome-content {
+        transform: translateY(-5px);
+    }
+
+    .welcome-content p {
+        line-height: 1.7;
+    }
+
+    .main-content::before {
+        opacity: 0.25;
+    }
+}
+
+
+/* =============================================
+   8. ACESSIBILIDADE - REDUÇÃO DE MOVIMENTO
+============================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .main-content::before,
+    .main-content::after {
+        animation: none;
+    }
+}
+
+/* =============================================
+   ORBITA 1.1 - AJUSTES DE USABILIDADE
+   SIDEBAR, HISTÓRICO E ÁREA DE MENSAGENS
+   BLOCO COMPLEMENTAR
+============================================= */
+
+
+/* =============================================
+   1. BARRA LATERAL COMPACTA
+   MANTER OS BOTÕES ACESSÍVEIS
+============================================= */
+
+.sidebar.sidebar-recolhida {
+    width: 190px;
+    min-width: 190px;
+    padding-left: 12px;
+    padding-right: 12px;
+}
+
+/* Manter o nome da marca discreto */
+
+.sidebar.sidebar-recolhida .logo {
+    justify-content: flex-start;
+    gap: 9px;
+}
+
+.sidebar.sidebar-recolhida .logo span {
+    display: none;
+}
+
+/* Manter os textos dos botões */
+
+.sidebar.sidebar-recolhida .btn-new-chat span,
+.sidebar.sidebar-recolhida .menu-item span,
+.sidebar.sidebar-recolhida .settings-button span {
+    display: inline-block;
+    font-size: 12px;
+}
+
+/* Preservar os botões e seus ícones */
+
+.sidebar.sidebar-recolhida .btn-new-chat,
+.sidebar.sidebar-recolhida .menu-item,
+.sidebar.sidebar-recolhida .settings-button {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 10px;
+    min-height: 40px;
+}
+
+/* Ajustar o botão de recolher */
+
+.sidebar.sidebar-recolhida .sidebar-toggle {
+    right: -15px;
+}
+
+
+/* =============================================
+   2. HISTÓRICO PARCIALMENTE VISÍVEL
+============================================= */
+
+.sidebar.sidebar-recolhida .history {
+    display: block;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    margin-top: 25px;
+    padding-bottom: 10px;
+}
+
+.sidebar.sidebar-recolhida .section-title {
+    display: block;
+    font-size: 9px;
+    letter-spacing: 1px;
+    margin: 0 5px 12px;
+}
+
+/* Mostrar os títulos das conversas */
+
+.sidebar.sidebar-recolhida .history-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    padding: 9px 7px;
+    font-size: 11px;
+    min-width: 0;
+}
+
+.sidebar.sidebar-recolhida .history-item span {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* Preservar o botão de excluir */
+
+.sidebar.sidebar-recolhida .delete-conversation {
+    flex-shrink: 0;
+    opacity: 0;
+}
+
+.sidebar.sidebar-recolhida .history-item:hover .delete-conversation {
+    opacity: 1;
+}
+
+/* Barra de rolagem do histórico */
+
+.sidebar.sidebar-recolhida .history::-webkit-scrollbar {
+    width: 4px;
+}
+
+.sidebar.sidebar-recolhida .history::-webkit-scrollbar-thumb {
+    background: rgba(100, 133, 255, 0.4);
+    border-radius: 10px;
+}
+
+
+/* =============================================
+   3. ÁREA DE MENSAGENS
+   EVITAR SOBREPOSIÇÃO COM O CAMPO DE TEXTO
+============================================= */
+
+.messages {
+    padding-bottom: 250px;
+    scroll-padding-bottom: 250px;
+}
+
+/* Garantir espaço para o campo de digitação */
+
+.message-area {
+    bottom: 43px;
+    z-index: 8;
+}
+
+/* Aviso de informações importantes */
+
+.disclaimer {
+    bottom: 10px;
+    z-index: 7;
+    pointer-events: none;
+    background: var(--background);
+    padding: 5px 10px;
+    line-height: 1.5;
+}
+
+/* Evitar que o conteúdo das mensagens fique
+   escondido atrás do campo de digitação */
+
+.bot-message:last-child,
+.user-message:last-child {
+    scroll-margin-bottom: 250px;
+}
+
+
+/* =============================================
+   4. AJUSTES PARA CELULARES
+============================================= */
+
+@media (max-width: 700px) {
+
+    /* Recuperar o comportamento da sidebar mobile */
+
+    .sidebar.sidebar-recolhida {
+        width: 260px;
+        min-width: 260px;
+        padding: 22px 15px;
+    }
+
+    .sidebar.sidebar-recolhida .logo span,
+    .sidebar.sidebar-recolhida .btn-new-chat span,
+    .sidebar.sidebar-recolhida .menu-item span,
+    .sidebar.sidebar-recolhida .settings-button span,
+    .sidebar.sidebar-recolhida .history,
+    .sidebar.sidebar-recolhida .section-title {
+        display: block;
+    }
+
+    .sidebar.sidebar-recolhida .logo {
+        justify-content: flex-start;
+    }
+
+    .sidebar.sidebar-recolhida .btn-new-chat,
+    .sidebar.sidebar-recolhida .menu-item,
+    .sidebar.sidebar-recolhida .settings-button {
+        justify-content: flex-start;
+        padding: 12px;
+    }
+
+    .messages {
+        padding-bottom: 230px;
+        scroll-padding-bottom: 230px;
+    }
+
+    .message-area {
+        bottom: 35px;
+    }
+
+    .disclaimer {
+        bottom: 7px;
+        font-size: 9px;
     }
 }

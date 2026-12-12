@@ -137,30 +137,17 @@
              TELA INICIAL
         ================================== -->
 
-        <!-- =================================
-     TELA INICIAL
-================================== -->
+        <section id="tela-inicial" class="welcome-screen">
 
-<div class="welcome-content">
+            <div class="welcome-content">
 
-    <!-- AVATAR OFICIAL DO ORBITA -->
-    <div class="welcome-avatar">
+                <!-- AVATAR OFICIAL DO ORBITA -->
+                <div class="welcome-avatar">
+                    <img
+                        src="./Assets/avatar-orbita.jpeg"
+                        alt="Avatar robô oficial do Orbita">
+                </div>
 
-        <img
-            src="./Assets/avatar-orbita.jpeg"
-            alt="Avatar robô oficial do Orbita">
-
-    </div>
-
-    <h1>
-        Tudo sobre o universo aqui.
-    </h1>
-
-    <p>
-        Explore ideias, descubra possibilidades e transforme suas perguntas em conhecimento.
-    </p>
-
-</div>
                 <h1>
                     Tudo sobre o universo aqui.
                 </h1>
@@ -288,6 +275,8 @@
                 Personalize sua experiência no Orbita.
             </p>
 
+            <!-- CONFIGURAÇÕES EXISTENTES -->
+
             <div class="settings-option">
                 <span>Aplicativo</span>
                 <small>Orbita 1.0</small>
@@ -301,6 +290,177 @@
             <div class="settings-option">
                 <span>Respostas</span>
                 <small>Simulação local</small>
+            </div>
+
+
+            <!-- =================================
+                 CONEXÃO COM INTELIGÊNCIA ARTIFICIAL
+            ================================== -->
+
+            <div class="settings-option ai-settings">
+
+                <div class="settings-option-info">
+
+                    <h3>
+                        <i class="fa-solid fa-brain"></i>
+                        Conexão com IA
+                    </h3>
+
+                    <small>
+                        Configure o Microsoft Foundry para ativar
+                        o GPT-4.1 mini no Orbita.
+                    </small>
+
+                </div>
+
+
+                <div class="ai-connection-fields">
+
+                    <!-- PROVEDOR -->
+
+                    <label for="ai-provider">
+                        Provedor
+                    </label>
+
+                    <input
+                        type="text"
+                        id="ai-provider"
+                        value="Microsoft Foundry"
+                        readonly>
+
+
+                    <!-- ENDPOINT -->
+
+                    <label for="ai-endpoint">
+                        Ponto de extremidade
+                    </label>
+
+                    <input
+                        type="text"
+                        id="ai-endpoint"
+                        value="https://orbita.services.ai.azure.com/openai/v1"
+                        readonly>
+
+
+                    <!-- NOME DA IMPLANTAÇÃO -->
+
+                    <label for="ai-deployment">
+                        Nome da implantação
+                    </label>
+
+                    <input
+                        type="text"
+                        id="ai-deployment"
+                        value="gpt-4.1-mini"
+                        readonly>
+
+
+                    <!-- MODELO -->
+
+                    <label for="ai-model">
+                        Modelo de inteligência artificial
+                    </label>
+
+                    <input
+                        type="text"
+                        id="ai-model"
+                        value="GPT-4.1 mini"
+                        readonly>
+
+
+                    <!-- CHAVE DE API -->
+
+                    <label for="ai-api-key">
+                        Chave de API
+                    </label>
+
+                    <div class="api-key-container">
+
+                        <input
+                            type="password"
+                            id="ai-api-key"
+                            placeholder="Insira sua chave de API"
+                            autocomplete="off"
+                            spellcheck="false">
+
+                        <button
+                            type="button"
+                            id="toggle-api-key"
+                            title="Mostrar ou ocultar chave"
+                            aria-label="Mostrar chave de API">
+
+                            <i class="fa-solid fa-eye"></i>
+
+                        </button>
+
+                    </div>
+
+
+                    <!-- CONECTAR -->
+
+                    <button
+                        type="button"
+                        id="connect-ai"
+                        class="ai-connect-button">
+
+                        <i class="fa-solid fa-plug"></i>
+                        Conectar ao Orbita
+
+                    </button>
+
+
+                    <!-- STATUS DA CONEXÃO -->
+
+                    <div
+                        id="ai-connection-status"
+                        class="ai-connection-status"
+                        role="status"
+                        aria-live="polite">
+
+                        <i class="fa-solid fa-circle"></i>
+                        Desconectado
+
+                    </div>
+
+
+                    <!-- DESCONECTAR -->
+
+                    <button
+                        type="button"
+                        id="disconnect-ai"
+                        class="ai-disconnect-button">
+
+                        <i class="fa-solid fa-power-off"></i>
+                        Desconectar
+
+                    </button>
+
+
+                    <!-- INFORMAÇÕES DE SEGURANÇA -->
+
+                    <p class="ai-security-info">
+
+                        <i class="fa-solid fa-shield-halved"></i>
+
+                        A chave será mantida somente na memória
+                        durante a execução do Orbita.
+
+                        Não será salva permanentemente no navegador.
+
+                    </p>
+
+                    <p class="ai-security-warning">
+
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+
+                        A conexão direta pelo navegador expõe a chave
+                        durante a execução. Utilize somente para testes
+                        pessoais controlados.
+
+                    </p>
+
+                </div>
+
             </div>
 
         </div>
