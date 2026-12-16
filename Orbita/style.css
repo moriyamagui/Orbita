@@ -1646,3 +1646,450 @@ button {
         font-size: 9px;
     }
 }
+
+/* =========================================================
+   ORBITA 1.2 - ESTILOS DAS MELHORIAS
+   ADICIONAR AO FINAL DO style.css ORIGINAL.
+========================================================= */
+
+:root {
+    --orbita-font-scale: 14px;
+}
+
+/* Personalização de tema */
+:root[data-orbita-theme="claro"] {
+    --background: #f2f4fa;
+    --sidebar: #e8ecf6;
+    --surface: #ffffff;
+    --surface-hover: #e5eaf5;
+    --border: #cbd3e4;
+    --text: #171b2a;
+    --muted: #626b80;
+}
+
+:root[data-orbita-theme="contraste"] {
+    --background: #000000;
+    --sidebar: #050505;
+    --surface: #101010;
+    --surface-hover: #202020;
+    --border: #777777;
+    --primary: #86a0ff;
+    --primary-dark: #6685ff;
+    --text: #ffffff;
+    --muted: #d0d0d0;
+}
+
+body,
+.sidebar,
+.main-content,
+.message-area,
+.chat-header,
+.bot-message,
+.settings-content,
+.delete-modal-content {
+    transition: background-color .22s ease, color .22s ease, border-color .22s ease;
+}
+
+.user-message,
+.bot-message {
+    font-size: var(--orbita-font-scale, 14px);
+}
+
+/* Painel de personalização */
+.orbita-preferences-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+}
+
+.orbita-panel-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    margin-bottom: 5px;
+}
+
+.orbita-panel-heading > i {
+    margin-top: 3px;
+    color: var(--primary);
+    font-size: 19px;
+}
+
+.orbita-panel-heading h3 {
+    margin-bottom: 4px;
+    font-size: 15px;
+}
+
+.orbita-panel-heading p,
+.orbita-settings-note {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.orbita-preferences-panel label {
+    margin-top: 7px;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.orbita-preferences-panel select,
+.orbita-preferences-panel textarea {
+    width: 100%;
+    padding: 10px 11px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    outline: none;
+    background: var(--background);
+    color: var(--text);
+    font-size: 12px;
+}
+
+.orbita-preferences-panel textarea {
+    min-height: 85px;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+.orbita-preferences-panel select:focus,
+.orbita-preferences-panel textarea:focus {
+    border-color: var(--primary);
+}
+
+.orbita-save-preferences {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 11px;
+    border-radius: 8px;
+    background: var(--primary);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.orbita-save-preferences:hover {
+    background: var(--primary-dark);
+}
+
+/* Seletor de modo no campo de mensagem */
+.orbita-mode-select {
+    max-width: 125px;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    outline: none;
+    background: var(--background);
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.orbita-mode-select:focus {
+    border-color: var(--primary);
+}
+
+/* Mensagens formatadas */
+.bot-message-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-self: flex-start;
+    gap: 7px;
+    width: fit-content;
+    max-width: 88%;
+}
+
+.bot-message-wrapper .bot-message {
+    width: 100%;
+    max-width: 100%;
+    white-space: normal;
+}
+
+.bot-message p {
+    margin: 0 0 10px;
+    line-height: 1.7;
+}
+
+.bot-message p:last-child {
+    margin-bottom: 0;
+}
+
+.bot-message h2,
+.bot-message h3,
+.bot-message h4,
+.bot-message h5,
+.bot-message h6 {
+    margin: 15px 0 8px;
+    color: var(--text);
+    line-height: 1.35;
+}
+
+.bot-message h2 { font-size: 1.3em; }
+.bot-message h3 { font-size: 1.18em; }
+.bot-message h4,
+.bot-message h5,
+.bot-message h6 { font-size: 1.08em; }
+
+.bot-message ul,
+.bot-message ol {
+    margin: 8px 0 12px 22px;
+    padding: 0;
+}
+
+.bot-message li {
+    margin: 5px 0;
+    padding-left: 3px;
+}
+
+.bot-message blockquote {
+    margin: 10px 0;
+    padding: 9px 13px;
+    border-left: 3px solid var(--primary);
+    border-radius: 0 7px 7px 0;
+    background: rgba(100, 133, 255, .08);
+    color: var(--muted);
+}
+
+.bot-message pre {
+    max-width: 100%;
+    margin: 12px 0;
+    padding: 14px;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: #090b12;
+    color: #e7ecff;
+    white-space: pre;
+}
+
+.bot-message pre code {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: .92em;
+}
+
+.bot-message :not(pre) > code {
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: rgba(100, 133, 255, .14);
+    color: var(--primary);
+    font-family: Consolas, "Courier New", monospace;
+}
+
+.bot-message a {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.orbita-table-scroll {
+    max-width: 100%;
+    margin: 12px 0;
+    overflow-x: auto;
+}
+
+.bot-message table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .92em;
+}
+
+.bot-message th,
+.bot-message td {
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    text-align: left;
+}
+
+.bot-message th {
+    background: rgba(100, 133, 255, .13);
+    color: var(--text);
+}
+
+.bot-message hr {
+    margin: 13px 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+}
+
+/* Ações das respostas */
+.orbita-message-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    padding-left: 3px;
+    opacity: .78;
+    transition: opacity .2s ease;
+}
+
+.bot-message-wrapper:hover .orbita-message-actions,
+.orbita-message-actions:focus-within {
+    opacity: 1;
+}
+
+.orbita-message-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 8px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.orbita-message-action:hover,
+.orbita-message-action.selected,
+.orbita-message-action.action-done {
+    border-color: var(--border);
+    background: var(--surface-hover);
+    color: var(--primary);
+}
+
+.orbita-message-action.speaking {
+    color: var(--primary);
+    animation: orbita-pulse 1s infinite;
+}
+
+.orbita-followups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 3px;
+}
+
+.orbita-followups button {
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11px;
+    transition: .2s ease;
+}
+
+.orbita-followups button:hover {
+    border-color: var(--primary);
+    background: rgba(100, 133, 255, .1);
+    color: var(--text);
+}
+
+/* Histórico organizado */
+.orbita-history-group-title {
+    margin: 15px 10px 7px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+}
+
+.orbita-history-empty {
+    padding: 12px 10px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.history-item .rename-conversation,
+.history-item .delete-conversation {
+    flex: 0 0 auto;
+    padding: 5px;
+    background: transparent;
+    color: var(--muted);
+    opacity: 0;
+}
+
+.history-item:hover .rename-conversation,
+.history-item:hover .delete-conversation,
+.history-item:focus-within .rename-conversation,
+.history-item:focus-within .delete-conversation {
+    opacity: 1;
+}
+
+.rename-conversation:hover { color: var(--primary) !important; }
+.delete-conversation:hover { color: var(--danger) !important; }
+
+/* Indicador de conexão */
+.orbita-live-connection {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-left: auto;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    color: var(--muted);
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.orbita-live-connection i { font-size: 7px; }
+.orbita-live-connection.connected i { color: #42c98a; }
+.orbita-live-connection.connecting i { color: #f0b84b; animation: orbita-pulse 1s infinite; }
+.orbita-live-connection.disconnected i { color: var(--danger); }
+
+@keyframes orbita-pulse {
+    0%, 100% { opacity: .55; }
+    50% { opacity: 1; }
+}
+
+/* Campo de mensagem maior */
+.message-area textarea {
+    max-height: 220px;
+    overflow-y: hidden;
+}
+
+/* Modais com rolagem em telas menores */
+.settings-modal,
+.delete-modal {
+    overflow-y: auto;
+}
+
+.settings-content {
+    max-height: min(88vh, 850px);
+    overflow-y: auto;
+}
+
+/* Acessibilidade e responsividade */
+button:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+input:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+    .bot-message-wrapper { max-width: 96%; }
+    .orbita-live-connection { display: none; }
+    .orbita-message-actions { opacity: 1; }
+    .orbita-message-action { padding: 7px; }
+    .orbita-message-action span { display: none; }
+    .orbita-mode-select { max-width: 105px; font-size: 10px; }
+    .settings-content { max-height: 90dvh; }
+}
+
+@media (max-width: 420px) {
+    .orbita-followups button { font-size: 10px; }
+    .orbita-preferences-panel { gap: 7px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .orbita-live-connection,
+    .orbita-message-action,
+    .orbita-followups button {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+/* Oculta a caixa de seleção de modos do Orbita */
+.orbita-mode-select {
+    display: none !important;
+}
