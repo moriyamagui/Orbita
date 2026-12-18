@@ -71,6 +71,7 @@ let contadorConversas = 1;
 let conversaParaExcluir = null;
 
 let chaveApiTemporaria = null;
+let chaveSpeechTemporaria = null;
 let enviandoMensagem = false;
 
 
@@ -82,6 +83,12 @@ const ORBITA_ENDPOINT =
     "https://orbita.services.ai.azure.com/openai/v1";
 
 const ORBITA_DEPLOYMENT = "gpt-4.1-mini";
+
+/* Azure Speech - recurso localizado em Canada Central */
+const ORBITA_SPEECH_ENDPOINT =
+    "https://canadacentral.tts.speech.microsoft.com/cognitiveservices/v1";
+
+const ORBITA_SPEECH_VOICE = "pt-BR-BrendaNeural";
 
 
 const PROMPT_ORBITA = String.raw`
@@ -1696,15 +1703,17 @@ window.addEventListener("resize", function() {
 });
 
 
-/* =============================================
-   30. MICROFONE E TRANSCRIÇÃO
-   CORREÇÃO COMPLETA DO RECONHECIMENTO
 
-   - Mantém resultados finais separados.
-   - Atualiza a transcrição sem duplicar palavras.
-   - Aguarda o evento onend para enviar.
-   - Evita envios após erros de reconhecimento.
-   - Preserva o texto que já estava no campo.
+/* =============================================
+   30. MICROFONE E TRANSCRIÇÃO - ORBITA 1.4
+
+   - Verifica o acesso real ao microfone.
+   - Analisa o nível de áudio recebido.
+   - Identifica ausência de sinal.
+   - Verifica erros do navegador.
+   - Mantém a transcrição em português.
+   - Aguarda o encerramento antes de enviar.
+   - Preserva o texto digitado anteriormente.
 ============================================= */
 
 let reconhecimentoOrbita = null;
@@ -1719,8 +1728,173 @@ let erroNoReconhecimento = false;
 let transcricaoFinal = "";
 let textoAntesDaGravacao = "";
 
+let streamMicrofoneOrbita = null;
+let contextoAudioOrbita = null;
+let analisadorAudioOrbita = null;
+let quadroAudioOrbita = null;
 
-/* Atualiza a aparência do botão. */
+let painelDiagnosticoOrbita = null;
+let diagnosticoAudioIniciado = false;
+
+
+/* ---------------------------------------------
+   PAINEL DE DIAGNÓSTICO
+--------------------------------------------- */
+
+function criarPainelDiagnosticoOrbita() {
+
+    if (painelDiagnosticoOrbita) {
+        return;
+    }
+
+    painelDiagnosticoOrbita = document.createElement("div");
+
+    painelDiagnosticoOrbita.id = "orbita-microphone-diagnostic";
+
+    painelDiagnosticoOrbita.style.cssText = `
+        position: fixed;
+        bottom: 105px;
+        right: 25px;
+        width: min(340px, calc(100vw - 40px));
+        padding: 18px;
+        background: #191b22;
+        color: #f5f5f5;
+        border: 1px solid #303442;
+        border-radius: 14px;
+        z-index: 99999;
+        box-shadow: 0 10px 35px rgba(0,0,0,.4);
+        font-family: Arial, sans-serif;
+        font-size: 13px;
+    `;
+
+    painelDiagnosticoOrbita.innerHTML = `
+        <div style="
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            margin-bottom:14px;
+        ">
+            <strong style="font-size:15px;">
+                <i class="fa-solid fa-microphone"></i>
+                Diagnóstico do microfone
+            </strong>
+
+            <button
+                type="button"
+                id="orbita-close-diagnostic"
+                aria-label="Fechar diagnóstico"
+                style="
+                    background:transparent;
+                    border:0;
+                    color:#999ba5;
+                    font-size:18px;
+                    cursor:pointer;
+                ">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div id="orbita-diagnostic-access" style="margin-bottom:12px;">
+            <span style="color:#999ba5;">Acesso ao dispositivo:</span>
+            <strong>Aguardando...</strong>
+        </div>
+
+        <div id="orbita-diagnostic-audio" style="margin-bottom:12px;">
+            <span style="color:#999ba5;">Captação de áudio:</span>
+            <strong>Aguardando...</strong>
+        </div>
+
+        <div style="
+            height:9px;
+            background:#303442;
+            border-radius:10px;
+            overflow:hidden;
+            margin-bottom:12px;
+        ">
+            <div
+                id="orbita-audio-level"
+                style="
+                    width:0%;
+                    height:100%;
+                    background:#6485ff;
+                    transition:width .1s;
+                ">
+            </div>
+        </div>
+
+        <div id="orbita-diagnostic-recognition" style="margin-bottom:12px;">
+            <span style="color:#999ba5;">Reconhecimento:</span>
+            <strong>Aguardando...</strong>
+        </div>
+
+        <div id="orbita-diagnostic-message" style="
+            color:#999ba5;
+            line-height:1.5;
+        ">
+            Clique no microfone e fale para iniciar o teste.
+        </div>
+    `;
+
+    document.body.appendChild(painelDiagnosticoOrbita);
+
+    document.getElementById("orbita-close-diagnostic")
+        .addEventListener("click", () => {
+
+            painelDiagnosticoOrbita.remove();
+
+            painelDiagnosticoOrbita = null;
+
+        });
+
+}
+
+
+function atualizarDiagnosticoOrbita(tipo, mensagem, cor = "#999ba5") {
+
+    if (!painelDiagnosticoOrbita) {
+        criarPainelDiagnosticoOrbita();
+    }
+
+    const elemento = document.getElementById(
+        `orbita-diagnostic-${tipo}`
+    );
+
+    if (!elemento) {
+        return;
+    }
+
+    const valor = elemento.querySelector("strong");
+
+    if (valor) {
+
+        valor.textContent = mensagem;
+        valor.style.color = cor;
+
+    }
+
+}
+
+
+function atualizarMensagemDiagnosticoOrbita(mensagem) {
+
+    if (!painelDiagnosticoOrbita) {
+        criarPainelDiagnosticoOrbita();
+    }
+
+    const elemento = document.getElementById(
+        "orbita-diagnostic-message"
+    );
+
+    if (elemento) {
+        elemento.textContent = mensagem;
+    }
+
+}
+
+
+/* ---------------------------------------------
+   ATUALIZAÇÃO VISUAL DO BOTÃO
+--------------------------------------------- */
 
 function atualizarBotaoMicrofone(ativo) {
 
@@ -1757,7 +1931,9 @@ function atualizarBotaoMicrofone(ativo) {
 }
 
 
-/* Monta o texto preservando o que já estava digitado. */
+/* ---------------------------------------------
+   TEXTO TRANSCRITO
+--------------------------------------------- */
 
 function montarTextoTranscrito(textoReconhecido) {
 
@@ -1776,8 +1952,6 @@ function montarTextoTranscrito(textoReconhecido) {
 
 }
 
-
-/* Atualiza o campo com o resultado final e o parcial. */
 
 function atualizarCampoComTranscricao(transcricaoParcial = "") {
 
@@ -1798,7 +1972,323 @@ function atualizarCampoComTranscricao(transcricaoParcial = "") {
 }
 
 
-/* Trata os erros de reconhecimento. */
+/* ---------------------------------------------
+   LIMPAR RECURSOS DE ÁUDIO
+--------------------------------------------- */
+
+function limparCapturaAudioOrbita() {
+
+    diagnosticoAudioIniciado = false;
+
+    if (quadroAudioOrbita !== null) {
+
+        cancelAnimationFrame(quadroAudioOrbita);
+
+        quadroAudioOrbita = null;
+
+    }
+
+    if (streamMicrofoneOrbita) {
+
+        streamMicrofoneOrbita.getTracks().forEach(track => {
+            track.stop();
+        });
+
+        streamMicrofoneOrbita = null;
+
+    }
+
+    if (contextoAudioOrbita) {
+
+        contextoAudioOrbita.close().catch(erro => {
+
+            console.warn(
+                "Erro ao fechar o contexto de áudio:",
+                erro
+            );
+
+        });
+
+        contextoAudioOrbita = null;
+
+    }
+
+    analisadorAudioOrbita = null;
+
+}
+
+
+/* ---------------------------------------------
+   DIAGNÓSTICO DO NÍVEL DE ÁUDIO
+--------------------------------------------- */
+
+function monitorarNivelAudioOrbita() {
+
+    if (
+        !analisadorAudioOrbita ||
+        !diagnosticoAudioIniciado
+    ) {
+        return;
+    }
+
+    const dados = new Uint8Array(
+        analisadorAudioOrbita.fftSize
+    );
+
+    function analisar() {
+
+        if (
+            !analisadorAudioOrbita ||
+            !diagnosticoAudioIniciado
+        ) {
+            return;
+        }
+
+        analisadorAudioOrbita.getByteTimeDomainData(dados);
+
+        let soma = 0;
+
+        for (let i = 0; i < dados.length; i++) {
+
+            const valor = (dados[i] - 128) / 128;
+
+            soma += valor * valor;
+
+        }
+
+        const rms = Math.sqrt(soma / dados.length);
+
+        const porcentagem = Math.min(
+            100,
+            Math.round(rms * 350)
+        );
+
+        const barra = document.getElementById(
+            "orbita-audio-level"
+        );
+
+        if (barra) {
+            barra.style.width = porcentagem + "%";
+        }
+
+        if (rms > 0.012) {
+
+            atualizarDiagnosticoOrbita(
+                "audio",
+                "Áudio sendo recebido",
+                "#4ade80"
+            );
+
+        } else {
+
+            atualizarDiagnosticoOrbita(
+                "audio",
+                "Aguardando sinal de voz",
+                "#facc15"
+            );
+
+        }
+
+        quadroAudioOrbita = requestAnimationFrame(analisar);
+
+    }
+
+    analisar();
+
+}
+
+
+/* ---------------------------------------------
+   ACESSO AO MICROFONE DO NAVEGADOR
+--------------------------------------------- */
+
+async function verificarAcessoMicrofoneOrbita() {
+
+    criarPainelDiagnosticoOrbita();
+
+    atualizarDiagnosticoOrbita(
+        "access",
+        "Solicitando acesso...",
+        "#facc15"
+    );
+
+    atualizarDiagnosticoOrbita(
+        "audio",
+        "Aguardando...",
+        "#999ba5"
+    );
+
+    if (
+        !navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia
+    ) {
+
+        throw new Error(
+            "O navegador não disponibilizou a captura de áudio. Verifique se está usando HTTPS ou localhost."
+        );
+
+    }
+
+    try {
+
+        streamMicrofoneOrbita =
+            await navigator.mediaDevices.getUserMedia({
+
+                audio: {
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true
+                },
+
+                video: false
+
+            });
+
+        const faixas = streamMicrofoneOrbita.getAudioTracks();
+
+        if (!faixas.length) {
+
+            throw new Error(
+                "Nenhuma faixa de áudio foi encontrada no dispositivo."
+            );
+
+        }
+
+        const faixa = faixas[0];
+
+        console.log(
+            "Dispositivo de áudio:",
+            faixa.label
+        );
+
+        console.log(
+            "Configurações de áudio:",
+            faixa.getSettings()
+        );
+
+        atualizarDiagnosticoOrbita(
+            "access",
+            "Microfone acessado",
+            "#4ade80"
+        );
+
+        if (!window.AudioContext && !window.webkitAudioContext) {
+
+            atualizarMensagemDiagnosticoOrbita(
+                "O acesso ao microfone foi autorizado, mas o navegador não disponibilizou a análise do nível de áudio."
+            );
+
+            return;
+
+        }
+
+        const AudioContextDisponivel =
+            window.AudioContext || window.webkitAudioContext;
+
+        contextoAudioOrbita = new AudioContextDisponivel();
+
+        if (contextoAudioOrbita.state === "suspended") {
+
+            await contextoAudioOrbita.resume();
+
+        }
+
+        const fonte = contextoAudioOrbita.createMediaStreamSource(
+            streamMicrofoneOrbita
+        );
+
+        analisadorAudioOrbita =
+            contextoAudioOrbita.createAnalyser();
+
+        analisadorAudioOrbita.fftSize = 2048;
+
+        fonte.connect(analisadorAudioOrbita);
+
+        diagnosticoAudioIniciado = true;
+
+        monitorarNivelAudioOrbita();
+
+        atualizarMensagemDiagnosticoOrbita(
+            "Fale próximo ao microfone e observe a barra de nível de áudio."
+        );
+
+        faixa.addEventListener("ended", () => {
+
+            if (diagnosticoAudioIniciado) {
+
+                atualizarDiagnosticoOrbita(
+                    "audio",
+                    "Dispositivo desconectado",
+                    "#ff5b6e"
+                );
+
+            }
+
+        });
+
+    } catch (erro) {
+
+        limparCapturaAudioOrbita();
+
+        console.error(
+            "Erro ao acessar o microfone:",
+            erro
+        );
+
+        atualizarDiagnosticoOrbita(
+            "access",
+            "Falha no acesso",
+            "#ff5b6e"
+        );
+
+        atualizarDiagnosticoOrbita(
+            "audio",
+            "Sem captação",
+            "#ff5b6e"
+        );
+
+        if (erro.name === "NotAllowedError") {
+
+            throw new Error(
+                "O navegador ou o sistema operacional bloqueou o acesso ao microfone."
+            );
+
+        }
+
+        if (erro.name === "NotFoundError") {
+
+            throw new Error(
+                "Nenhum microfone disponível foi encontrado pelo navegador."
+            );
+
+        }
+
+        if (erro.name === "NotReadableError") {
+
+            throw new Error(
+                "O microfone está ocupado ou não pode ser acessado pelo sistema. Verifique as conexões e outros aplicativos que possam estar usando o dispositivo."
+            );
+
+        }
+
+        if (erro.name === "OverconstrainedError") {
+
+            throw new Error(
+                "O microfone não conseguiu atender às configurações de áudio solicitadas."
+            );
+
+        }
+
+        throw erro;
+
+    }
+
+}
+
+
+/* ---------------------------------------------
+   TRATAR ERROS DO RECONHECIMENTO
+--------------------------------------------- */
 
 function tratarErroReconhecimento(event) {
 
@@ -1810,41 +2300,48 @@ function tratarErroReconhecimento(event) {
     );
 
     erroNoReconhecimento = true;
+
     enviarAoPararMicrofone = false;
+
+    atualizarDiagnosticoOrbita(
+        "recognition",
+        "Erro: " + erro,
+        "#ff5b6e"
+    );
 
     if (erro === "not-allowed" || erro === "service-not-allowed") {
 
         mostrarAvisoOrbita(
             "Permissão para microfone negada",
-            "Permita que o navegador utilize o microfone nas configurações de privacidade do site."
+            "O reconhecimento de voz não recebeu autorização. Verifique as permissões do Chrome e do Windows."
         );
 
     } else if (erro === "no-speech") {
 
         mostrarAvisoOrbita(
             "Nenhuma fala detectada",
-            "Não identificamos sua voz. Clique no microfone para tentar novamente."
+            "O navegador não identificou sua voz. Confira o nível de áudio no diagnóstico e tente novamente."
         );
 
     } else if (erro === "audio-capture") {
 
         mostrarAvisoOrbita(
-            "Microfone não encontrado",
-            "Verifique se existe um microfone conectado e se ele está funcionando."
+            "Falha na captura de áudio",
+            "O navegador não conseguiu capturar áudio do dispositivo selecionado."
         );
 
     } else if (erro === "network") {
 
         mostrarAvisoOrbita(
             "Falha no reconhecimento de voz",
-            "O serviço de reconhecimento de voz não conseguiu se comunicar. Verifique sua conexão e tente novamente."
+            "O serviço de reconhecimento não conseguiu se comunicar. Verifique sua conexão."
         );
 
     } else if (erro !== "aborted") {
 
         mostrarAvisoOrbita(
             "Erro no reconhecimento de voz",
-            "Não foi possível reconhecer sua fala. Tente novamente."
+            "O reconhecimento apresentou o erro: " + erro
         );
 
     }
@@ -1852,7 +2349,9 @@ function tratarErroReconhecimento(event) {
 }
 
 
-/* Finaliza o reconhecimento e libera o botão. */
+/* ---------------------------------------------
+   FINALIZAR RECONHECIMENTO
+--------------------------------------------- */
 
 function finalizarReconhecimentoOrbita(instancia) {
 
@@ -1877,11 +2376,9 @@ function finalizarReconhecimentoOrbita(instancia) {
 
     atualizarBotaoMicrofone(false);
 
-    if (!deveEnviar) {
-        return;
-    }
+    limparCapturaAudioOrbita();
 
-    if (!textoFinal) {
+    if (!deveEnviar || !textoFinal) {
         return;
     }
 
@@ -1902,9 +2399,11 @@ function finalizarReconhecimentoOrbita(instancia) {
 }
 
 
-/* Inicia o reconhecimento de voz. */
+/* ---------------------------------------------
+   INICIAR MICROFONE
+--------------------------------------------- */
 
-function iniciarMicrofoneOrbita() {
+async function iniciarMicrofoneOrbita() {
 
     const Reconhecimento =
         window.SpeechRecognition ||
@@ -1914,7 +2413,7 @@ function iniciarMicrofoneOrbita() {
 
         mostrarAvisoOrbita(
             "Reconhecimento de voz indisponível",
-            "Seu navegador não oferece suporte ao reconhecimento de voz. Experimente utilizar uma versão atualizada do Google Chrome ou Microsoft Edge."
+            "Seu navegador não oferece suporte ao reconhecimento de voz. Utilize uma versão atualizada do Chrome ou Edge."
         );
 
         return;
@@ -1937,169 +2436,201 @@ function iniciarMicrofoneOrbita() {
 
         mostrarAvisoOrbita(
             "Conexão segura necessária",
-            "O reconhecimento de voz precisa de um contexto seguro. Abra o Orbita usando HTTPS ou localhost."
+            "Abra o Orbita usando HTTPS ou localhost para acessar o microfone."
         );
 
         return;
 
     }
 
-    const reconhecimento = new Reconhecimento();
-
-    reconhecimentoOrbita = reconhecimento;
-
     microfoneIniciando = true;
-    microfoneEncerrando = false;
 
     transcricaoFinal = "";
 
     textoAntesDaGravacao = campoMensagem.value.trim();
 
     enviarAoPararMicrofone = false;
+
     erroNoReconhecimento = false;
 
-    reconhecimento.lang = "pt-BR";
+    try {
 
-    reconhecimento.continuous = true;
+        await verificarAcessoMicrofoneOrbita();
 
-    reconhecimento.interimResults = true;
+        if (!microfoneIniciando) {
 
-    reconhecimento.maxAlternatives = 1;
+            limparCapturaAudioOrbita();
 
-
-    /* Reconhecimento iniciado. */
-
-    reconhecimento.onstart = function() {
-
-        if (reconhecimentoOrbita !== reconhecimento) {
             return;
+
         }
 
-        microfoneIniciando = false;
+        const reconhecimento = new Reconhecimento();
 
-        atualizarBotaoMicrofone(true);
+        reconhecimentoOrbita = reconhecimento;
 
-        campoMensagem.focus();
+        reconhecimento.lang = "pt-BR";
 
-    };
+        reconhecimento.continuous = true;
+
+        reconhecimento.interimResults = true;
+
+        reconhecimento.maxAlternatives = 1;
 
 
-    /* Resultado parcial e final da fala. */
+        reconhecimento.onstart = function() {
 
-    reconhecimento.onresult = function(event) {
+            if (reconhecimentoOrbita !== reconhecimento) {
+                return;
+            }
 
-        if (reconhecimentoOrbita !== reconhecimento) {
-            return;
-        }
+            microfoneIniciando = false;
 
-        let resultadosFinais = [];
-        let resultadosParciais = [];
+            atualizarBotaoMicrofone(true);
 
-        /*
-           Percorremos todos os resultados disponíveis.
-           Isso evita acumular novamente resultados finais
-           que o navegador já havia apresentado.
-        */
+            atualizarDiagnosticoOrbita(
+                "recognition",
+                "Reconhecimento iniciado",
+                "#4ade80"
+            );
 
-        for (
-            let i = 0;
-            i < event.results.length;
-            i++
-        ) {
+            atualizarMensagemDiagnosticoOrbita(
+                "Agora fale próximo ao microfone. Observe o nível de áudio e a transcrição no campo de mensagem."
+            );
 
-            const resultado = event.results[i];
+        };
 
-            const textoReconhecido =
-                resultado[0]?.transcript || "";
 
-            if (resultado.isFinal) {
+        reconhecimento.onaudiostart = function() {
 
-                resultadosFinais.push(
-                    textoReconhecido.trim()
-                );
+            atualizarMensagemDiagnosticoOrbita(
+                "O navegador iniciou a captura de áudio para reconhecimento."
+            );
 
-            } else {
+        };
 
-                resultadosParciais.push(
-                    textoReconhecido.trim()
+
+        reconhecimento.onspeechstart = function() {
+
+            atualizarDiagnosticoOrbita(
+                "recognition",
+                "Fala detectada",
+                "#4ade80"
+            );
+
+        };
+
+
+        reconhecimento.onspeechend = function() {
+
+            atualizarMensagemDiagnosticoOrbita(
+                "O navegador detectou o fim da fala. Aguardando os resultados."
+            );
+
+        };
+
+
+        reconhecimento.onresult = function(event) {
+
+            if (reconhecimentoOrbita !== reconhecimento) {
+                return;
+            }
+
+            let resultadosFinais = [];
+            let resultadosParciais = [];
+
+            for (
+                let i = 0;
+                i < event.results.length;
+                i++
+            ) {
+
+                const resultado = event.results[i];
+
+                const texto =
+                    resultado[0]?.transcript || "";
+
+                if (resultado.isFinal) {
+
+                    resultadosFinais.push(texto.trim());
+
+                } else {
+
+                    resultadosParciais.push(texto.trim());
+
+                }
+
+            }
+
+            transcricaoFinal = resultadosFinais
+                .filter(Boolean)
+                .join(" ");
+
+            const parcial = resultadosParciais
+                .filter(Boolean)
+                .join(" ");
+
+            atualizarCampoComTranscricao(parcial);
+
+            if (transcricaoFinal || parcial) {
+
+                atualizarDiagnosticoOrbita(
+                    "recognition",
+                    "Transcrição recebida",
+                    "#4ade80"
                 );
 
             }
 
-        }
-
-        /*
-           A transcrição final é reconstruída a partir
-           dos resultados finais atuais, em vez de usar +=.
-        */
-
-        transcricaoFinal = resultadosFinais
-            .filter(Boolean)
-            .join(" ");
-
-        const transcricaoParcial = resultadosParciais
-            .filter(Boolean)
-            .join(" ");
-
-        atualizarCampoComTranscricao(
-            transcricaoParcial
-        );
-
-    };
+        };
 
 
-    /* Tratamento de erros. */
+        reconhecimento.onerror = function(event) {
 
-    reconhecimento.onerror = function(event) {
+            if (reconhecimentoOrbita !== reconhecimento) {
+                return;
+            }
 
-        if (reconhecimentoOrbita !== reconhecimento) {
-            return;
-        }
+            tratarErroReconhecimento(event);
 
-        tratarErroReconhecimento(event);
-
-    };
+        };
 
 
-    /*
-       O envio só acontece depois do evento onend.
-       Nesse momento o navegador já encerrou o reconhecimento.
-    */
+        reconhecimento.onend = function() {
 
-    reconhecimento.onend = function() {
+            finalizarReconhecimentoOrbita(
+                reconhecimento
+            );
 
-        finalizarReconhecimentoOrbita(
-            reconhecimento
-        );
+        };
 
-    };
-
-
-    /* Solicita o início da captura. */
-
-    try {
 
         reconhecimento.start();
 
     } catch (erro) {
 
         console.error(
-            "Não foi possível iniciar o microfone:",
+            "Falha ao iniciar o microfone do Orbita:",
             erro
         );
 
-        reconhecimentoOrbita = null;
-
         microfoneIniciando = false;
-        microfoneEncerrando = false;
+
+        reconhecimentoOrbita = null;
 
         enviarAoPararMicrofone = false;
 
         atualizarBotaoMicrofone(false);
 
+        limparCapturaAudioOrbita();
+
+        atualizarMensagemDiagnosticoOrbita(
+            erro.message || "Não foi possível iniciar o microfone."
+        );
+
         mostrarAvisoOrbita(
             "Não foi possível iniciar o microfone",
-            "Verifique se o microfone está disponível e se não existe outra gravação em andamento."
+            erro.message || "Verifique o dispositivo de áudio e tente novamente."
         );
 
     }
@@ -2107,7 +2638,9 @@ function iniciarMicrofoneOrbita() {
 }
 
 
-/* Para o reconhecimento sem descartar o resultado final. */
+/* ---------------------------------------------
+   PARAR MICROFONE
+--------------------------------------------- */
 
 function pararMicrofoneOrbita() {
 
@@ -2126,11 +2659,6 @@ function pararMicrofoneOrbita() {
 
     enviarAoPararMicrofone = true;
 
-    /*
-       Mantém o botão visualmente ativo até o evento onend.
-       Assim o usuário sabe que o navegador ainda está finalizando.
-    */
-
     if (botaoMicrofone) {
 
         botaoMicrofone.title = "Finalizando reconhecimento...";
@@ -2141,6 +2669,10 @@ function pararMicrofoneOrbita() {
         );
 
     }
+
+    atualizarMensagemDiagnosticoOrbita(
+        "Finalizando o reconhecimento e preparando a transcrição..."
+    );
 
     try {
 
@@ -2165,9 +2697,11 @@ function pararMicrofoneOrbita() {
 
         atualizarBotaoMicrofone(false);
 
+        limparCapturaAudioOrbita();
+
         mostrarAvisoOrbita(
             "Não foi possível finalizar a gravação",
-            "O reconhecimento de voz apresentou um erro ao ser encerrado. Tente novamente."
+            "O reconhecimento apresentou um erro ao ser encerrado."
         );
 
     }
@@ -2175,7 +2709,9 @@ function pararMicrofoneOrbita() {
 }
 
 
-/* Clique no botão do microfone. */
+/* ---------------------------------------------
+   EVENTO DO BOTÃO
+--------------------------------------------- */
 
 if (botaoMicrofone) {
 
@@ -2200,7 +2736,9 @@ if (botaoMicrofone) {
 }
 
 
-/* Cancela a gravação quando a página é fechada. */
+/* ---------------------------------------------
+   ENCERRAR CAPTURA AO FECHAR A PÁGINA
+--------------------------------------------- */
 
 window.addEventListener("pagehide", function() {
 
@@ -2221,7 +2759,7 @@ window.addEventListener("pagehide", function() {
         } catch (erro) {
 
             console.warn(
-                "Não foi possível cancelar o reconhecimento:",
+                "Erro ao cancelar o reconhecimento:",
                 erro
             );
 
@@ -2233,7 +2771,10 @@ window.addEventListener("pagehide", function() {
 
     atualizarBotaoMicrofone(false);
 
+    limparCapturaAudioOrbita();
+
 });
+
 
 
 /* =============================================
@@ -2487,6 +3028,136 @@ document.addEventListener("keydown", function(event) {
     /* -----------------------------------------------------
        CONTROLES DE PERSONALIZAÇÃO
     ----------------------------------------------------- */
+
+    function criarConfiguracoesSpeech() {
+
+        const conteudo = document.querySelector(
+            "#settings-modal .settings-content"
+        );
+
+        if (
+            !conteudo ||
+            document.getElementById("orbita-speech-panel")
+        ) {
+            return;
+        }
+
+        const painel = document.createElement("section");
+        painel.id = "orbita-speech-panel";
+        painel.className = "orbita-preferences-panel";
+
+        painel.innerHTML = `
+            <div class="orbita-panel-heading">
+                <i class="fa-solid fa-volume-high"></i>
+                <div>
+                    <h3>Azure Speech</h3>
+                    <p>Leitura das respostas com a voz Brenda.</p>
+                </div>
+            </div>
+
+            <label for="orbita-speech-key">Chave do recurso Azure Speech</label>
+
+            <div style="display:flex;gap:8px;align-items:center;width:100%;">
+                <input
+                    id="orbita-speech-key"
+                    type="password"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="Cole aqui sua chave do Speech"
+                    style="flex:1;min-width:0;"
+                >
+                <button
+                    type="button"
+                    id="orbita-speech-toggle-key"
+                    aria-label="Mostrar chave do Speech"
+                    title="Mostrar ou ocultar chave"
+                >
+                    <i class="fa-solid fa-eye"></i>
+                </button>
+            </div>
+
+            <small class="orbita-settings-note">
+                Região: Canada Central. A chave fica somente na memória desta sessão e não é salva no navegador.
+            </small>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+                <button
+                    type="button"
+                    id="orbita-speech-connect"
+                    class="orbita-save-preferences"
+                >
+                    <i class="fa-solid fa-plug"></i>
+                    Ativar Azure Speech
+                </button>
+                <button
+                    type="button"
+                    id="orbita-speech-disconnect"
+                    class="orbita-save-preferences"
+                >
+                    <i class="fa-solid fa-link-slash"></i>
+                    Desconectar
+                </button>
+            </div>
+
+            <small id="orbita-speech-status" class="orbita-settings-note" aria-live="polite">
+                Azure Speech não configurado nesta sessão.
+            </small>
+
+            <small class="orbita-settings-note">
+                Aviso: em um site publicado, uma chave usada diretamente no navegador pode ser vista por visitantes. Para produção, use autenticação segura ou um serviço intermediário.
+            </small>
+        `;
+
+        conteudo.appendChild(painel);
+
+        const campoChave = document.getElementById("orbita-speech-key");
+        const botaoMostrar = document.getElementById("orbita-speech-toggle-key");
+        const botaoAtivar = document.getElementById("orbita-speech-connect");
+        const botaoDesativar = document.getElementById("orbita-speech-disconnect");
+        const status = document.getElementById("orbita-speech-status");
+
+        botaoMostrar.addEventListener("click", () => {
+            const mostrar = campoChave.type === "password";
+            campoChave.type = mostrar ? "text" : "password";
+            botaoMostrar.innerHTML = mostrar
+                ? '<i class="fa-solid fa-eye-slash"></i>'
+                : '<i class="fa-solid fa-eye"></i>';
+            botaoMostrar.setAttribute(
+                "aria-label",
+                mostrar ? "Ocultar chave do Speech" : "Mostrar chave do Speech"
+            );
+        });
+
+        botaoAtivar.addEventListener("click", () => {
+            const chave = campoChave.value.trim();
+
+            if (!chave) {
+                mostrarAvisoOrbita(
+                    "Chave do Azure Speech necessária",
+                    "Cole a chave do recurso Speech para ativar a leitura em voz alta."
+                );
+                campoChave.focus();
+                return;
+            }
+
+            chaveSpeechTemporaria = chave;
+            status.textContent = "Azure Speech ativado nesta sessão. A chave será validada ao clicar em Ouvir.";
+            status.style.color = "var(--primary, #6485ff)";
+            campoChave.value = "";
+            campoChave.placeholder = "Chave ativada nesta sessão";
+        });
+
+        botaoDesativar.addEventListener("click", () => {
+            pararFalaOrbita();
+            chaveSpeechTemporaria = null;
+            campoChave.value = "";
+            campoChave.placeholder = "Cole aqui sua chave do Speech";
+            status.textContent = "Azure Speech desconectado. A chave foi removida da memória desta sessão.";
+            status.style.color = "";
+        });
+
+    }
+
 
     function criarPreferenciasConfiguracoes() {
 
@@ -3208,60 +3879,14 @@ document.addEventListener("keydown", function(event) {
 
 
     /* -----------------------------------------------------
-       LEITURA EM VOZ ALTA
+       LEITURA EM VOZ ALTA - AZURE SPEECH
+       A síntese ocorre somente quando o usuário clica em Ouvir.
     ----------------------------------------------------- */
 
     let botaoFalaAtivo = null;
-
-    let falaOrbitaAtual = null;
-
-
-    function obterVozPortuguesaFeminina() {
-
-        const vozes = window.speechSynthesis.getVoices();
-
-        if (!vozes.length) {
-            return null;
-        }
-
-        const vozesPortugues = vozes.filter(voz =>
-            voz.lang &&
-            voz.lang.toLowerCase().replace("_", "-").startsWith("pt-br")
-        );
-
-        if (!vozesPortugues.length) {
-            return null;
-        }
-
-        const nomesFemininos = [
-            "female",
-            "feminina",
-            "francisca",
-            "maria",
-            "luciana",
-            "camila",
-            "fernanda",
-            "helena",
-            "vitoria",
-            "vitória",
-            "samantha",
-            "susan",
-            "zira"
-        ];
-
-        const vozFeminina = vozesPortugues.find(voz => {
-
-            const nome = voz.name.toLowerCase();
-
-            return nomesFemininos.some(palavra =>
-                nome.includes(palavra)
-            );
-
-        });
-
-        return vozFeminina || vozesPortugues[0];
-
-    }
+    let audioOrbitaAtual = null;
+    let urlAudioOrbitaAtual = null;
+    let identificadorRequisicaoFala = 0;
 
 
     function atualizarBotaoFala(botao, falando) {
@@ -3271,33 +3896,35 @@ document.addEventListener("keydown", function(event) {
         }
 
         if (falando) {
-
             botao.classList.add("speaking");
-
             botao.title = "Interromper áudio";
-
-            botao.setAttribute(
-                "aria-label",
-                "Interromper áudio"
-            );
-
+            botao.setAttribute("aria-label", "Interromper áudio");
             botao.innerHTML =
                 '<i class="fa-solid fa-stop"></i><span>Parar áudio</span>';
-
         } else {
-
             botao.classList.remove("speaking");
-
             botao.title = "Ouvir resposta";
-
-            botao.setAttribute(
-                "aria-label",
-                "Ouvir resposta"
-            );
-
+            botao.setAttribute("aria-label", "Ouvir resposta");
             botao.innerHTML =
                 '<i class="fa-solid fa-volume-high"></i><span>Ouvir</span>';
+        }
 
+    }
+
+
+    function liberarAudioOrbita() {
+
+        if (audioOrbitaAtual) {
+            audioOrbitaAtual.onended = null;
+            audioOrbitaAtual.onerror = null;
+            audioOrbitaAtual.pause();
+            audioOrbitaAtual.src = "";
+            audioOrbitaAtual = null;
+        }
+
+        if (urlAudioOrbitaAtual) {
+            URL.revokeObjectURL(urlAudioOrbitaAtual);
+            urlAudioOrbitaAtual = null;
         }
 
     }
@@ -3305,11 +3932,8 @@ document.addEventListener("keydown", function(event) {
 
     function pararFalaOrbita() {
 
-        if (!("speechSynthesis" in window)) {
-            return;
-        }
-
-        window.speechSynthesis.cancel();
+        identificadorRequisicaoFala++;
+        liberarAudioOrbita();
 
         if (botaoFalaAtivo) {
             atualizarBotaoFala(botaoFalaAtivo, false);
@@ -3317,33 +3941,24 @@ document.addEventListener("keydown", function(event) {
 
         botaoFalaAtivo = null;
 
-        falaOrbitaAtual = null;
+    }
 
+
+    function escaparTextoSSML(texto) {
+        return String(texto)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/\"/g, "&quot;")
+            .replace(/'/g, "&apos;");
     }
 
 
     async function falarTexto(texto, botao) {
 
-        if (!("speechSynthesis" in window)) {
-
-            mostrarAvisoOrbita(
-                "Leitura em voz alta indisponível",
-                "A leitura em voz alta não está disponível neste navegador."
-            );
-
-            return;
-
-        }
-
-        if (
-            window.speechSynthesis.speaking &&
-            botaoFalaAtivo === botao
-        ) {
-
+        if (botaoFalaAtivo === botao) {
             pararFalaOrbita();
-
             return;
-
         }
 
         pararFalaOrbita();
@@ -3354,140 +3969,115 @@ document.addEventListener("keydown", function(event) {
             return;
         }
 
-        let vozes = window.speechSynthesis.getVoices();
-
-        if (!vozes.length) {
-
-            await new Promise(resolve => {
-
-                let finalizado = false;
-
-                const concluir = () => {
-
-                    if (finalizado) {
-                        return;
-                    }
-
-                    finalizado = true;
-
-                    window.speechSynthesis.removeEventListener(
-                        "voiceschanged",
-                        concluir
-                    );
-
-                    resolve();
-
-                };
-
-                window.speechSynthesis.addEventListener(
-                    "voiceschanged",
-                    concluir
-                );
-
-                setTimeout(concluir, 1000);
-
-            });
-
-        }
-
-        const vozSelecionada = obterVozPortuguesaFeminina();
-
-        const fala = new SpeechSynthesisUtterance(textoLimpo);
-
-        fala.lang = "pt-BR";
-
-        fala.rate = 1;
-
-        fala.pitch = 1.05;
-
-        fala.volume = 1;
-
-        if (vozSelecionada) {
-
-            fala.voice = vozSelecionada;
-
-        } else {
-
-            console.warn(
-                "Nenhuma voz em português do Brasil foi encontrada. O navegador usará a voz padrão."
+        if (!chaveSpeechTemporaria) {
+            mostrarAvisoOrbita(
+                "Azure Speech não configurado",
+                "Abra as configurações do Orbita, informe a chave do recurso Azure Speech e clique em Ativar Azure Speech. Depois, clique novamente em Ouvir."
             );
-
+            return;
         }
 
+        const requisicaoAtual = ++identificadorRequisicaoFala;
         botaoFalaAtivo = botao;
-
-        falaOrbitaAtual = fala;
-
         atualizarBotaoFala(botao, true);
+        botao.innerHTML =
+            '<i class="fa-solid fa-spinner fa-spin"></i><span>Gerando áudio...</span>';
 
-
-        fala.onend = function() {
-
-            if (falaOrbitaAtual !== fala) {
-                return;
-            }
-
-            atualizarBotaoFala(botao, false);
-
-            botaoFalaAtivo = null;
-
-            falaOrbitaAtual = null;
-
-        };
-
-
-        fala.onerror = function(event) {
-
-            if (falaOrbitaAtual !== fala) {
-                return;
-            }
-
-            console.error(
-                "Erro na reprodução da voz:",
-                event.error
-            );
-
-            atualizarBotaoFala(botao, false);
-
-            botaoFalaAtivo = null;
-
-            falaOrbitaAtual = null;
-
-            if (
-                event.error !== "canceled" &&
-                event.error !== "interrupted"
-            ) {
-
-                mostrarAvisoOrbita(
-                    "Não foi possível reproduzir o áudio",
-                    "O navegador não conseguiu reproduzir essa resposta. Verifique as vozes instaladas no computador."
-                );
-
-            }
-
-        };
-
+        const ssml =
+            "<speak version='1.0' xml:lang='pt-BR'>" +
+            "<voice xml:lang='pt-BR' xml:gender='Female' name='" +
+            ORBITA_SPEECH_VOICE + "'>" +
+            escaparTextoSSML(textoLimpo) +
+            "</voice></speak>";
 
         try {
 
-            window.speechSynthesis.speak(fala);
+            const resposta = await fetch(ORBITA_SPEECH_ENDPOINT, {
+                method: "POST",
+                headers: {
+                    "Ocp-Apim-Subscription-Key": chaveSpeechTemporaria,
+                    "Content-Type": "application/ssml+xml",
+                    "X-Microsoft-OutputFormat": "audio-16khz-32kbitrate-mono-mp3"
+                },
+                body: ssml
+            });
+
+            if (requisicaoAtual !== identificadorRequisicaoFala) {
+                return;
+            }
+
+            if (!resposta.ok) {
+                const detalhe = (await resposta.text()).slice(0, 500);
+                let mensagem = "O Azure Speech recusou a solicitação.";
+
+                if (resposta.status === 401 || resposta.status === 403) {
+                    mensagem = "A chave do Azure Speech é inválida ou não corresponde à região Canada Central. Confira a chave e a região do recurso.";
+                } else if (resposta.status === 429) {
+                    mensagem = "O limite de solicitações do Azure Speech foi atingido. Aguarde um pouco e tente novamente.";
+                } else if (resposta.status >= 500) {
+                    mensagem = "O serviço Azure Speech está temporariamente indisponível. Tente novamente mais tarde.";
+                }
+
+                throw new Error(mensagem + (detalhe ? " Detalhe: " + detalhe : ""));
+            }
+
+            const audioBlob = await resposta.blob();
+
+            if (requisicaoAtual !== identificadorRequisicaoFala) {
+                return;
+            }
+
+            if (!audioBlob.size) {
+                throw new Error("O Azure Speech retornou um áudio vazio.");
+            }
+
+            urlAudioOrbitaAtual = URL.createObjectURL(audioBlob);
+            audioOrbitaAtual = new Audio(urlAudioOrbitaAtual);
+            audioOrbitaAtual.preload = "auto";
+
+            audioOrbitaAtual.onended = () => {
+                if (requisicaoAtual !== identificadorRequisicaoFala) return;
+                liberarAudioOrbita();
+                atualizarBotaoFala(botao, false);
+                botaoFalaAtivo = null;
+            };
+
+            audioOrbitaAtual.onerror = () => {
+                if (requisicaoAtual !== identificadorRequisicaoFala) return;
+                liberarAudioOrbita();
+                atualizarBotaoFala(botao, false);
+                botaoFalaAtivo = null;
+                mostrarAvisoOrbita(
+                    "Erro ao reproduzir áudio",
+                    "O áudio foi gerado, mas o navegador não conseguiu reproduzi-lo."
+                );
+            };
+
+            await audioOrbitaAtual.play();
+
+            if (requisicaoAtual === identificadorRequisicaoFala) {
+                atualizarBotaoFala(botao, true);
+            }
 
         } catch (erro) {
 
-            console.error(
-                "Erro ao iniciar a leitura:",
-                erro
-            );
+            if (requisicaoAtual !== identificadorRequisicaoFala) {
+                return;
+            }
 
+            console.error("Erro no Azure Speech:", erro);
+            liberarAudioOrbita();
             atualizarBotaoFala(botao, false);
-
             botaoFalaAtivo = null;
 
-            falaOrbitaAtual = null;
+            const mensagem = String(erro?.message || "");
+            const explicacao = /failed to fetch|networkerror|load failed/i.test(mensagem)
+                ? "O navegador não conseguiu acessar o endpoint do Azure Speech. Verifique sua conexão e se o CORS está permitido para a origem do Orbita."
+                : mensagem || "Não foi possível gerar a fala. Verifique a configuração do recurso Azure Speech.";
 
             mostrarAvisoOrbita(
-                "Falha na reprodução",
-                "Não foi possível iniciar a leitura em voz alta."
+                "Não foi possível gerar a leitura",
+                explicacao
             );
 
         }
@@ -3497,17 +4087,8 @@ document.addEventListener("keydown", function(event) {
 
     window.addEventListener("pagehide", function() {
 
-        if ("speechSynthesis" in window) {
-            window.speechSynthesis.cancel();
-        }
-
-        if (botaoFalaAtivo) {
-            atualizarBotaoFala(botaoFalaAtivo, false);
-        }
-
-        botaoFalaAtivo = null;
-
-        falaOrbitaAtual = null;
+        pararFalaOrbita();
+        chaveSpeechTemporaria = null;
 
     });
 
@@ -4097,6 +4678,8 @@ document.addEventListener("keydown", function(event) {
     aplicarAparencia();
 
     criarPreferenciasConfiguracoes();
+
+    criarConfiguracoesSpeech();
 
     criarIndicadorConexao();
 
